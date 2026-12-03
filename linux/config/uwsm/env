@@ -4,6 +4,10 @@
 export OMARCHY_PATH=$HOME/.local/share/omarchy
 export PATH=$OMARCHY_PATH/bin:$PATH
 
+# Put the conf repo's scripts on PATH for the whole desktop session, so waybar and
+# hypr can call them by name. Mirrors $conf in fish/config.fish.
+export PATH=$HOME/workspace/conf/common/bin:$HOME/workspace/conf/linux/bin:$PATH
+
 # export RUST_BACKTRACE=full
 # export GOPATH="$exec/share/go"
 # export GOBIN="$exec/bin"

@@ -1,8 +1,8 @@
 #!/bin/bash
 # vroot - Print the current project root path
 #
-# Walks upward from the current working directory looking for `.jj` or `.git`
-# markers. Prints the first matching ancestor. If no repository markers are
+# Walks upward from the current working directory looking for a `.git`
+# marker. Prints the first matching ancestor. If no repository markers are
 # found, prints the current working directory instead.
 #
 # Usage:
@@ -17,9 +17,8 @@
 if [[ "$1" == "--help" ]]; then
     echo "Usage: vroot"
     echo ""
-    echo "Walk upward from the current directory looking for .jj or .git."
+    echo "Walk upward from the current directory looking for .git."
     echo "Prints the first matching ancestor path to stdout."
-    echo "  .jj is checked before .git within the same directory"
     echo "  If no repository markers are found, prints the current directory"
     exit 0
 fi
@@ -33,11 +32,6 @@ current_dir=$(pwd -P)
 search_dir="$current_dir"
 
 while true; do
-    if [[ -e "$search_dir/.jj" ]]; then
-        echo "$search_dir"
-        exit 0
-    fi
-
     if [[ -e "$search_dir/.git" ]]; then
         echo "$search_dir"
         exit 0

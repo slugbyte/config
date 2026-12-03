@@ -2,7 +2,7 @@
 # Claude Code status line.
 #
 # Minimal grayscale layout:
-# directory · git branch/status · file changes · model · context usage · cost
+# model/effort - (dir name) - (git branch +staged ~unstaged ?untracked) - (week %token %time) - (ctx %)
 
 set -u
 
@@ -14,29 +14,6 @@ COLOR_STRONG=$'\033[38;2;214;214;214m'
 COLOR_WARN=$'\033[38;2;196;160;128m'
 COLOR_ERROR=$'\033[38;2;220;150;150m'
 
-format_count() {
-    local value=$1
-    if (( value < 1000 )); then
-        printf '%s' "$value"
-    elif (( value < 10000 )); then
-        awk -v value="$value" 'BEGIN { printf "%.1fk", value / 1000 }'
-    elif (( value < 1000000 )); then
-        awk -v value="$value" 'BEGIN { printf "%dk", value / 1000 }'
-    else
-        awk -v value="$value" 'BEGIN { printf "%.1fM", value / 1000000 }'
-    fi
-}
-
-format_cost() {
-    local value=$1
-    awk -v value="$value" 'BEGIN {
-        if (value <= 0) printf "$0.00";
-        else if (value < 0.01) printf "$%.4f", value;
-        else if (value < 1) printf "$%.3f", value;
-        else printf "$%.2f", value;
-    }'
-}
-
 append_segment() {
     local text=$1
     if [[ -z "$text" ]]; then
@@ -44,49 +21,74 @@ append_segment() {
     fi
 
     if [[ -n "${segments:-}" ]]; then
-        segments+=" ${COLOR_DIM}·${COLOR_RESET} "
+        segments+=" ${COLOR_DIM}-${COLOR_RESET} "
     fi
     segments+="$text"
 }
 
+# Print "(<label> <body>)" with dim parens and label, so the values stand out.
+group() {
+    local label=$1
+    local body=$2
+    printf '%s' "${COLOR_DIM}(${label}${COLOR_RESET} ${body}${COLOR_DIM})${COLOR_RESET}"
+}
+
+# Print "<percent>%" colored by how close the percent is to the limit.
+# Prints nothing when the percent is missing, so absent values drop out of the line.
+percent_value() {
+    local percent=$1
+    if [[ ! "$percent" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
+        return
+    fi
+
+    local percent_int=${percent%.*}
+    local color="$COLOR_TEXT"
+    if (( percent_int >= 90 )); then
+        color="$COLOR_ERROR"
+    elif (( percent_int >= 75 )); then
+        color="$COLOR_WARN"
+    fi
+    printf '%s' "${color}${percent_int}%${COLOR_RESET}"
+}
+
+# Print how much of the 7 day window has elapsed, as a whole percent, so token use
+# can be compared against pace. The window start is derived from its reset time.
+week_elapsed_percent() {
+    local resets_at=$1
+    if [[ ! "$resets_at" =~ ^[0-9]+$ ]]; then
+        return
+    fi
+
+    local week_seconds=604800
+    local remaining_seconds=$(( resets_at - $(date +%s) ))
+    # Clamp so a stale or early reset time still prints a value in 0..100.
+    if (( remaining_seconds < 0 )); then
+        remaining_seconds=0
+    elif (( remaining_seconds > week_seconds )); then
+        remaining_seconds=$week_seconds
+    fi
+    # Both operands are non-negative here, so integer division floors.
+    printf '%d' $(( (week_seconds - remaining_seconds) * 100 / week_seconds ))
+}
+
 input=$(cat)
 
-IFS=$'\t' read -r cwd model context_size context_tokens context_percent total_cost_usd total_input total_output <<< "$(
+# The unit separator keeps empty fields in place; tab is whitespace, so read would merge them.
+IFS=$'\x1f' read -r cwd model effort_level context_percent week_percent week_resets_at <<< "$(
     jq -r '
-        (
-            .context_window.current_usage // {}
-        ) as $usage |
         [
             .workspace.current_dir // .workspace.project_dir // .cwd // "",
             (if (.model | type) == "object"
                 then (.model.display_name // .model.name // .model.id // "")
                 else (.model // "")
              end),
-            (.context_window.context_window_size // 200000),
-            (
-                ($usage.input_tokens // 0) +
-                ($usage.output_tokens // 0) +
-                ($usage.cache_creation_input_tokens // 0) +
-                ($usage.cache_read_input_tokens // 0)
-            ),
-            (.context_window.used_percentage // 0),
-            (.cost.total_cost_usd // 0),
-            (.context_window.total_input_tokens // 0),
-            (.context_window.total_output_tokens // 0)
-        ] | @tsv
+            (.effort.level // ""),
+            (.context_window.used_percentage // ""),
+            (.rate_limits.seven_day.used_percentage // ""),
+            (.rate_limits.seven_day.resets_at // "")
+        ] | map(tostring) | join("\u001f")
     ' <<< "$input" 2>/dev/null
 )"
-
-effort_level=""
-for settings_path in "${cwd}/.claude/settings.json" "$HOME/.claude/settings.json"; do
-    if [[ -f "$settings_path" ]]; then
-        effort_level=$(jq -r '.effortLevel // ""' "$settings_path" 2>/dev/null)
-        if [[ -n "$effort_level" && "$effort_level" != "null" ]]; then
-            break
-        fi
-        effort_level=""
-    fi
-done
 
 if [[ -z "$cwd" ]]; then
     cwd=$(pwd)
@@ -101,11 +103,18 @@ if [[ -z "$model" || "$model" == "null" ]]; then
     model="Claude"
 fi
 
-branch_name=""
-branch_color="$COLOR_MUTED"
-changes_text=""
-changes_color="$COLOR_MUTED"
+segments=""
 
+model_segment="${COLOR_TEXT}${model}${COLOR_RESET}"
+if [[ -n "$effort_level" ]]; then
+    model_segment+="${COLOR_DIM}/${COLOR_RESET}${COLOR_MUTED}${effort_level}${COLOR_RESET}"
+fi
+append_segment "$model_segment"
+
+append_segment "$(group dir "${COLOR_MUTED}${cwd_name}${COLOR_RESET}")"
+
+# Git group: "(git branch +staged ~unstaged ?untracked)". Counts appear only when dirty.
+branch_name=""
 if branch=$(git -C "$cwd" symbolic-ref --quiet --short HEAD 2>/dev/null); then
     branch_name="$branch"
 elif branch=$(git -C "$cwd" rev-parse --short HEAD 2>/dev/null); then
@@ -113,89 +122,38 @@ elif branch=$(git -C "$cwd" rev-parse --short HEAD 2>/dev/null); then
 fi
 
 if [[ -n "$branch_name" ]]; then
+    git_body="${COLOR_MUTED}${branch_name}${COLOR_RESET}"
     porcelain=$(git -C "$cwd" --no-optional-locks status --porcelain 2>/dev/null)
     if [[ -n "$porcelain" ]]; then
-        branch_color="$COLOR_STRONG"
-        change_count=$(printf '%s\n' "$porcelain" | sed '/^$/d' | wc -l | tr -d ' ')
-        staged_count=$(printf '%s\n' "$porcelain" | awk 'substr($0,1,1) != " " && substr($0,1,1) != "?" { count++ } END { print count + 0 }')
-        unstaged_count=$(printf '%s\n' "$porcelain" | awk 'substr($0,2,1) != " " && substr($0,1,2) != "??" { count++ } END { print count + 0 }')
-        untracked_count=$(printf '%s\n' "$porcelain" | awk 'substr($0,1,2) == "??" { count++ } END { print count + 0 }')
-
-        changes_parts=()
-        if (( staged_count > 0 )); then
-            changes_parts+=("s${staged_count}")
-        fi
-        if (( unstaged_count > 0 )); then
-            changes_parts+=("u${unstaged_count}")
-        fi
-        if (( untracked_count > 0 )); then
-            changes_parts+=("?${untracked_count}")
-        fi
-
-        if (( ${#changes_parts[@]} > 0 )); then
-            changes_text=$(IFS=, ; printf '%s' "${changes_parts[*]}")
-        elif (( change_count > 0 )); then
-            changes_text="${change_count} files"
-        fi
-
+        # One awk pass counts all three, so a render costs a single git status plus one awk.
+        read -r staged_count unstaged_count untracked_count <<< "$(printf '%s\n' "$porcelain" | awk '
+            substr($0,1,2) == "??" { untracked++; next }
+            substr($0,1,1) != " " { staged++ }
+            substr($0,2,1) != " " { unstaged++ }
+            END { print staged + 0, unstaged + 0, untracked + 0 }
+        ')"
+        counts_color="$COLOR_TEXT"
         if (( unstaged_count > 0 || untracked_count > 0 )); then
-            changes_color="$COLOR_WARN"
-        else
-            changes_color="$COLOR_TEXT"
+            counts_color="$COLOR_WARN"
         fi
+        git_body="${COLOR_STRONG}${branch_name}${COLOR_RESET} ${counts_color}+${staged_count} ~${unstaged_count} ?${untracked_count}${COLOR_RESET}"
     fi
+    append_segment "$(group git "$git_body")"
 fi
 
-context_color="$COLOR_TEXT"
-if [[ "$context_percent" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
-    context_percent_int=${context_percent%.*}
-    if (( context_percent_int >= 90 )); then
-        context_color="$COLOR_ERROR"
-    elif (( context_percent_int >= 75 )); then
-        context_color="$COLOR_WARN"
+week_token=$(percent_value "$week_percent")
+if [[ -n "$week_token" ]]; then
+    week_body="${week_token}${COLOR_DIM}token${COLOR_RESET}"
+    week_elapsed=$(week_elapsed_percent "$week_resets_at")
+    if [[ -n "$week_elapsed" ]]; then
+        week_body+=" ${COLOR_MUTED}${week_elapsed}%${COLOR_RESET}${COLOR_DIM}time${COLOR_RESET}"
     fi
-else
-    context_percent_int=0
+    append_segment "$(group week "$week_body")"
 fi
 
-context_tokens_text="?"
-if [[ "$context_tokens" =~ ^[0-9]+$ ]]; then
-    context_tokens_text=$(format_count "$context_tokens")
+context_value=$(percent_value "$context_percent")
+if [[ -n "$context_value" ]]; then
+    append_segment "$(group ctx "$context_value")"
 fi
-
-context_size_text="?"
-if [[ "$context_size" =~ ^[0-9]+$ ]]; then
-    context_size_text=$(format_count "$context_size")
-fi
-
-cost_text=$(format_cost "$total_cost_usd")
-
-segments=""
-append_segment "${COLOR_MUTED}${cwd_name}${COLOR_RESET}"
-
-if [[ -n "$branch_name" ]]; then
-    append_segment "${branch_color}${branch_name}${COLOR_RESET}"
-fi
-
-if [[ -n "$changes_text" ]]; then
-    append_segment "${changes_color}${changes_text}${COLOR_RESET}"
-fi
-
-model_segment="${COLOR_TEXT}${model}${COLOR_RESET}"
-if [[ -n "$effort_level" ]]; then
-    model_segment+="${COLOR_DIM}/${COLOR_RESET}${COLOR_MUTED}${effort_level}${COLOR_RESET}"
-fi
-append_segment "$model_segment"
-append_segment "${COLOR_DIM}ctx ${COLOR_RESET}${context_color}${context_percent_int}%${COLOR_RESET}${COLOR_DIM}/${context_tokens_text}/${context_size_text}${COLOR_RESET}"
-
-total_input_text="?"
-total_output_text="?"
-if [[ "$total_input" =~ ^[0-9]+$ ]]; then
-    total_input_text=$(format_count "$total_input")
-fi
-if [[ "$total_output" =~ ^[0-9]+$ ]]; then
-    total_output_text=$(format_count "$total_output")
-fi
-append_segment "${COLOR_DIM}tok ${COLOR_RESET}${COLOR_MUTED}${total_input_text}${COLOR_RESET}${COLOR_DIM}:${COLOR_RESET}${COLOR_MUTED}${total_output_text}${COLOR_RESET}${COLOR_DIM}/${COLOR_RESET}${COLOR_MUTED}${cost_text}${COLOR_RESET}"
 
 printf '%b' "$segments"

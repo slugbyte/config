@@ -4,36 +4,20 @@
   },
   "includeGitInstructions": false,
   "permissions": {
-    "defaultMode": "bypassPermissions",
+    "defaultMode": "auto",
     "additionalDirectories": [
       "~/.local/share/mise/installs/zig",
       "~/.cache/autoresearch",
       "~/workspace/note",
-      "//tmp"
-    ],
-    "skipDangerousModePermissionPrompt": true
-  },
-  "model": "opus[1m]",
-  "allowedMcpServers": [],
-  "hooks": {
-    "SessionStart": [
-      {
-        "matcher": "startup",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash ~/.local/bin/tool-vcs-dirty-check.sh",
-            "timeout": 5
-          }
-        ]
-      }
+      "/tmp"
     ]
   },
+  "model": "opus",
+  "allowedMcpServers": [],
   "statusLine": {
     "type": "command",
     "command": "bash ~/.claude/statusline.sh"
   },
-  "effortLevel": "xhigh",
   "plansDirectory": "plan",
   "tui": "fullscreen",
   "voice": {
@@ -42,6 +26,5 @@
   },
   "autoMemoryEnabled": false,
   "skipDangerousModePermissionPrompt": true,
-  "theme": "dark-ansi",
-  "voiceEnabled": false
+  "theme": "dark-ansi"
 }

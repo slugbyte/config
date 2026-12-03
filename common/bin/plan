@@ -1,399 +1,393 @@
-#!/usr/bin/env bun
-/**
- * plan - Manage plan files and archive anything into ./archive/.
- *
- * Layout:
- *   plan/<slug>.md              simple plan file
- *   plan/<slug>/<file>.md       feature dir with stage-tagged files
- *   archive/<dirname>/...       archived records (plan/, bug/, recap/, ...)
- *
- * Commands:
- *   plan new <filename>
- *   plan new <slug> <filename>
- *   plan expand <slug> <oldfile> [newfile]
- *   plan archive <dirname> <path> [path...]
- */
+#!/usr/bin/env python3
+"""plan - Manage plan files and archive anything into ./archive/.
 
-import { existsSync, statSync } from "node:fs";
-import { mkdir, readdir, readFile, rename, rmdir, unlink, writeFile } from "node:fs/promises";
-import path from "node:path";
+Layout:
+  plan/<slug>.md              simple plan file
+  plan/<slug>/<file>.md       feature dir with stage-tagged files
+  archive/<dirname>/...       archived records (plan/, bug/, recap/, ...)
 
-const ARCHIVE_WARNING = `> [!warning] Archived
+Commands:
+  plan new <filename>
+  plan new <slug> <filename>
+  plan expand <slug> <oldfile> [newfile]
+  plan archive <dirname> <path> [path...]
+"""
+
+# Standard library only, and no syntax newer than 3.9, so the python3 that ships
+# with macOS and every Linux distro can run this without installing anything.
+
+import datetime
+import json
+import os
+import re
+import sys
+
+ARCHIVE_WARNING = """> [!warning] Archived
 > This work has been archived and is kept for reference only. It does not
 > reflect active work.
-`;
+"""
 
-function printHelp(err = false): void {
-    const log = err ? console.error : console.log;
-    log("Usage: plan <command> [args...]");
-    log("");
-    log("Manage plan files and archive anything into ./archive/.");
-    log("");
-    log("Commands:");
-    log("  new <filename>                        Create plan/<filename>.md");
-    log("  new <slug> <filename>                 Create plan/<slug>/<filename>.md (dir)");
-    log("  expand <slug> <oldfile> [newfile]     Move plan/<oldfile>.md into plan/<slug>/");
-    log("  archive <dirname> <path> [path...]    Archive file(s) or dir(s) under archive/<dirname>/");
-    log("");
-    log("Global flags:");
-    log("  --help        Show this help");
-    log("  --describe    Print a short description");
-}
+# Collision suffixes (-1, -2, ...) stop here so a broken archive dir cannot spin forever.
+UNIQUE_SUFFIX_MAX = 1000
 
-function printNewHelp(err = false): void {
-    const log = err ? console.error : console.log;
-    log("Usage: plan new <filename>");
-    log("       plan new <slug> <filename>");
-    log("");
-    log("Create a new plan file.");
-    log("  - One-arg form creates plan/<filename>.md (a flat file).");
-    log("  - Two-arg form creates plan/<slug>/<filename>.md (a feature dir).");
-    log("  - Errors if the target file already exists.");
-    log("  - If the feature dir already exists, merges the new file in.");
-    log("  - Adds a '# Title' heading and '> created: <date>' line.");
-}
+DATE_PREFIX = re.compile(r"^\d{4}-\d{2}-\d{2}-")
 
-function printExpandHelp(err = false): void {
-    const log = err ? console.error : console.log;
-    log("Usage: plan expand <slug> <oldfile> [newfile]");
-    log("");
-    log("Promote a flat plan into a feature dir, or merge into an existing one.");
-    log("  - Moves plan/<oldfile>.md into plan/<slug>/<oldfile>.md.");
-    log("  - If <newfile> is given, renames during the move.");
-    log("  - Creates plan/<slug>/ if missing; merges in if it exists.");
-    log("  - Errors if the destination file already exists.");
-}
 
-function printArchiveHelp(err = false): void {
-    const log = err ? console.error : console.log;
-    log("Usage: plan archive <dirname> <path> [path...]");
-    log("");
-    log("Archive a file or directory under ./archive/<dirname>/.");
-    log("");
-    log("  File:      archive/<dirname>/<date>-<dirname>-<slug>.md  (+warning if .md)");
-    log("  Directory: archive/<dirname>/<date>-<dirname>-<slug>/   (each entry dated + warned)");
-    log("");
-    log("  - Existing date prefix on the source name is stripped before re-dating.");
-    log("  - On collision, auto-suffix (-1, -2, ...).");
-    log("  - Rejects sources that already contain the archive warning.");
-    log("  - All sources are pre-validated before any mutation.");
-    log("  - Multiple <path> args archive in sequence.");
-}
+def print_help(err=False):
+    out = sys.stderr if err else sys.stdout
+    print("Usage: plan <command> [args...]", file=out)
+    print("", file=out)
+    print("Manage plan files and archive anything into ./archive/.", file=out)
+    print("", file=out)
+    print("Commands:", file=out)
+    print("  new <filename>                        Create plan/<filename>.md", file=out)
+    print("  new <slug> <filename>                 Create plan/<slug>/<filename>.md (dir)", file=out)
+    print("  expand <slug> <oldfile> [newfile]     Move plan/<oldfile>.md into plan/<slug>/", file=out)
+    print("  archive <dirname> <path> [path...]    Archive file(s) or dir(s) under archive/<dirname>/", file=out)
+    print("", file=out)
+    print("Global flags:", file=out)
+    print("  --help        Show this help", file=out)
+    print("  --describe    Print a short description", file=out)
 
-function fail(message: string): never {
-    console.error(`plan: ${message}`);
-    process.exit(1);
-}
 
-function currentDateString(): string {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-}
+def print_new_help(err=False):
+    out = sys.stderr if err else sys.stdout
+    print("Usage: plan new <filename>", file=out)
+    print("       plan new <slug> <filename>", file=out)
+    print("", file=out)
+    print("Create a new plan file.", file=out)
+    print("  - One-arg form creates plan/<filename>.md (a flat file).", file=out)
+    print("  - Two-arg form creates plan/<slug>/<filename>.md (a feature dir).", file=out)
+    print("  - Errors if the target file already exists.", file=out)
+    print("  - If the feature dir already exists, merges the new file in.", file=out)
+    print("  - Adds a '# Title' heading and '> created: <date>' line.", file=out)
 
-function stripDatePrefix(name: string): string {
-    return name.replace(/^\d{4}-\d{2}-\d{2}-/, "");
-}
 
-function slugify(text: string): string {
-    const trimmed = text.trim().toLowerCase();
-    const without_extension = trimmed.endsWith(".md") ? trimmed.slice(0, -3) : trimmed;
-    const without_date_prefix = without_extension.replace(/^\d{4}-\d{2}-\d{2}-/, "");
-    const slug = without_date_prefix
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-+|-+$/g, "")
-        .replace(/--+/g, "-");
-    if (slug.length === 0) fail(`invalid name: ${JSON.stringify(text)}`);
-    return slug;
-}
+def print_expand_help(err=False):
+    out = sys.stderr if err else sys.stdout
+    print("Usage: plan expand <slug> <oldfile> [newfile]", file=out)
+    print("", file=out)
+    print("Promote a flat plan into a feature dir, or merge into an existing one.", file=out)
+    print("  - Moves plan/<oldfile>.md into plan/<slug>/<oldfile>.md.", file=out)
+    print("  - If <newfile> is given, renames during the move.", file=out)
+    print("  - Creates plan/<slug>/ if missing; merges in if it exists.", file=out)
+    print("  - Errors if the destination file already exists.", file=out)
 
-function titleFromSlug(slug: string): string {
+
+def print_archive_help(err=False):
+    out = sys.stderr if err else sys.stdout
+    print("Usage: plan archive <dirname> <path> [path...]", file=out)
+    print("", file=out)
+    print("Archive a file or directory under ./archive/<dirname>/.", file=out)
+    print("", file=out)
+    print("  File:      archive/<dirname>/<date>-<dirname>-<slug>.md  (+warning if .md)", file=out)
+    print("  Directory: archive/<dirname>/<date>-<dirname>-<slug>/   (each entry dated + warned)", file=out)
+    print("", file=out)
+    print("  - Existing date prefix on the source name is stripped before re-dating.", file=out)
+    print("  - On collision, auto-suffix (-1, -2, ...).", file=out)
+    print("  - Rejects sources that already contain the archive warning.", file=out)
+    print("  - All sources are pre-validated before any mutation.", file=out)
+    print("  - Multiple <path> args archive in sequence.", file=out)
+
+
+def fail(message):
+    print("plan: " + message, file=sys.stderr)
+    sys.exit(1)
+
+
+def current_date_string():
+    # Local date, matching the "> created:" lines people read in their own timezone.
+    return datetime.date.today().isoformat()
+
+
+def strip_date_prefix(name):
+    return DATE_PREFIX.sub("", name)
+
+
+def slugify(text):
+    trimmed = text.strip().lower()
+    without_extension = trimmed[:-3] if trimmed.endswith(".md") else trimmed
+    without_date_prefix = DATE_PREFIX.sub("", without_extension)
+    slug = re.sub(r"[^a-z0-9]+", "-", without_date_prefix)
+    slug = re.sub(r"^-+|-+$", "", slug)
+    slug = re.sub(r"--+", "-", slug)
+    if len(slug) == 0:
+        fail("invalid name: " + json.dumps(text))
     return slug
-        .split("-")
-        .filter((part) => part.length > 0)
-        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-        .join(" ");
-}
 
-function fileTemplate(date_string: string, slug: string): string {
-    return `# ${titleFromSlug(slug)}\n> created: ${date_string}\n`;
-}
 
-function findProjectRoot(start_dir: string): string {
-    let current = start_dir;
-    while (true) {
-        if (
-            existsSync(path.join(current, "plan")) ||
-            existsSync(path.join(current, "archive")) ||
-            existsSync(path.join(current, ".jj")) ||
-            existsSync(path.join(current, ".git"))
-        ) {
-            return current;
-        }
-        const parent = path.dirname(current);
-        if (parent === current) {
-            fail("not in a project (no plan/, archive/, .jj, or .git found up-tree)");
-        }
-        current = parent;
-    }
-}
+def title_from_slug(slug):
+    parts = [part for part in slug.split("-") if len(part) > 0]
+    return " ".join(part[0].upper() + part[1:] for part in parts)
 
-function addArchiveWarning(content: string): string {
-    const lines = content.split(/\r?\n/);
-    let insert_index = 0;
-    if (lines.length > 0 && lines[0].startsWith("# ")) {
-        insert_index = 1;
-        if (insert_index < lines.length && lines[insert_index] === "") insert_index += 1;
-        if (
-            insert_index < lines.length &&
-            (lines[insert_index].startsWith("> created:") ||
-                /^\*\d{4}-\d{2}-\d{2}/.test(lines[insert_index]) ||
-                lines[insert_index].startsWith("Date:"))
-        ) {
-            insert_index += 1;
-            if (insert_index < lines.length && lines[insert_index] === "") insert_index += 1;
-        }
-    }
-    const before = lines.slice(0, insert_index).join("\n");
-    const after = lines.slice(insert_index).join("\n");
-    const warning = `${ARCHIVE_WARNING}\n`;
-    if (before.length === 0) return `${warning}${after}`;
-    if (after.length === 0) return `${before}\n${warning}`;
-    return `${before}\n${warning}${after}`;
-}
 
-function hasArchiveWarning(content: string): boolean {
-    const top = content.split(/\r?\n/).slice(0, 20).join("\n");
-    return top.includes(ARCHIVE_WARNING.trim());
-}
+def file_template(date_string, slug):
+    return "# " + title_from_slug(slug) + "\n> created: " + date_string + "\n"
 
-function uniquePath(base_path: string, is_dir: boolean): string {
-    if (!existsSync(base_path)) return base_path;
-    const parsed = path.parse(base_path);
-    let index = 1;
-    while (true) {
-        const candidate = is_dir
-            ? path.join(parsed.dir, `${parsed.name}-${index}`)
-            : path.join(parsed.dir, `${parsed.name}-${index}${parsed.ext}`);
-        if (!existsSync(candidate)) return candidate;
-        index += 1;
-    }
-}
 
-async function assertMissing(target_path: string, label: string): Promise<void> {
-    if (existsSync(target_path)) fail(`${label} already exists: ${target_path}`);
-}
+def read_text(file_path):
+    # newline="" keeps \r\n intact so content round-trips byte for byte.
+    with open(file_path, "r", encoding="utf-8", newline="") as handle:
+        return handle.read()
 
-// ---------- new / expand ----------
 
-async function commandNew(args: string[]): Promise<void> {
-    if (args.length === 1 && args[0] === "--help") {
-        printNewHelp();
-        return;
-    }
-    if (args.length === 0 || args.length > 2) {
-        printNewHelp(true);
-        process.exit(1);
-    }
+def write_text(file_path, content):
+    with open(file_path, "w", encoding="utf-8", newline="") as handle:
+        handle.write(content)
 
-    const date_string = currentDateString();
-    const project_root = findProjectRoot(process.cwd());
-    const plan_dir = path.join(project_root, "plan");
 
-    if (args.length === 1) {
-        const slug = slugify(args[0]);
-        const file_path = path.join(plan_dir, `${slug}.md`);
-        await assertMissing(file_path, "file");
-        await mkdir(plan_dir, { recursive: true });
-        await writeFile(file_path, fileTemplate(date_string, slug), "utf8");
-        console.log(path.relative(project_root, file_path));
-        return;
-    }
+def find_project_root(start_dir):
+    # The walk ends at the filesystem root, where dirname returns its input.
+    current = start_dir
+    while True:
+        for marker in ("plan", "archive", ".git"):
+            if os.path.exists(os.path.join(current, marker)):
+                return current
+        parent = os.path.dirname(current)
+        if parent == current:
+            fail("not in a project (no plan/, archive/, or .git found up-tree)")
+        current = parent
 
-    const dir_slug = slugify(args[0]);
-    const file_slug = slugify(args[1]);
-    const flat_collision = path.join(plan_dir, `${dir_slug}.md`);
-    if (existsSync(flat_collision)) {
-        fail(`flat plan already exists: ${path.relative(project_root, flat_collision)} (run 'plan expand' first)`);
-    }
-    const feature_dir = path.join(plan_dir, dir_slug);
-    const file_path = path.join(feature_dir, `${file_slug}.md`);
-    await assertMissing(file_path, "file");
-    await mkdir(feature_dir, { recursive: true });
-    await writeFile(file_path, fileTemplate(date_string, file_slug), "utf8");
-    console.log(path.relative(project_root, file_path));
-}
 
-async function commandExpand(args: string[]): Promise<void> {
-    if (args.length === 1 && args[0] === "--help") {
-        printExpandHelp();
-        return;
-    }
-    if (args.length < 2 || args.length > 3) {
-        printExpandHelp(true);
-        process.exit(1);
-    }
+def add_archive_warning(content):
+    lines = re.split(r"\r?\n", content)
+    insert_index = 0
+    if len(lines) > 0 and lines[0].startswith("# "):
+        insert_index = 1
+        if insert_index < len(lines) and lines[insert_index] == "":
+            insert_index += 1
+        if insert_index < len(lines) and (
+            lines[insert_index].startswith("> created:")
+            or re.match(r"^\*\d{4}-\d{2}-\d{2}", lines[insert_index])
+            or lines[insert_index].startswith("Date:")
+        ):
+            insert_index += 1
+            if insert_index < len(lines) and lines[insert_index] == "":
+                insert_index += 1
+    before = "\n".join(lines[:insert_index])
+    after = "\n".join(lines[insert_index:])
+    warning = ARCHIVE_WARNING + "\n"
+    if len(before) == 0:
+        return warning + after
+    if len(after) == 0:
+        return before + "\n" + warning
+    return before + "\n" + warning + after
 
-    const project_root = findProjectRoot(process.cwd());
-    const plan_dir = path.join(project_root, "plan");
-    const dir_slug = slugify(args[0]);
-    const old_slug = slugify(args[1]);
-    const new_slug = args.length === 3 ? slugify(args[2]) : old_slug;
 
-    const source = path.join(plan_dir, `${old_slug}.md`);
-    if (!existsSync(source)) fail(`source file does not exist: ${path.relative(project_root, source)}`);
+def has_archive_warning(content):
+    top = "\n".join(re.split(r"\r?\n", content)[:20])
+    return ARCHIVE_WARNING.strip() in top
 
-    const feature_dir = path.join(plan_dir, dir_slug);
-    const destination = path.join(feature_dir, `${new_slug}.md`);
-    await assertMissing(destination, "file");
-    await mkdir(feature_dir, { recursive: true });
-    await rename(source, destination);
-    console.log(`${path.relative(project_root, source)} -> ${path.relative(project_root, destination)}`);
-}
 
-// ---------- archive ----------
+def unique_path(base_path, is_dir):
+    if not os.path.exists(base_path):
+        return base_path
+    parent = os.path.dirname(base_path)
+    base_name = os.path.basename(base_path)
+    # Directories keep their whole name; only files split off an extension.
+    if is_dir:
+        stem, ext = base_name, ""
+    else:
+        stem, ext = os.path.splitext(base_name)
+    for index in range(1, UNIQUE_SUFFIX_MAX + 1):
+        candidate = os.path.join(parent, stem + "-" + str(index) + ext)
+        if not os.path.exists(candidate):
+            return candidate
+    fail("too many collisions for: " + base_path)
 
-async function archiveFile(source: string, dirname: string, archive_dir: string): Promise<string> {
-    const date_string = currentDateString();
-    const base_name = path.basename(source);
-    const ext = path.extname(base_name);
-    const stem = base_name.slice(0, base_name.length - ext.length);
-    const stripped = stripDatePrefix(stem);
-    const slug = slugify(stripped);
 
-    const initial = path.join(archive_dir, `${date_string}-${dirname}-${slug}${ext}`);
-    const destination = uniquePath(initial, false);
+def assert_missing(target_path, label):
+    if os.path.exists(target_path):
+        fail(label + " already exists: " + target_path)
 
-    if (ext === ".md") {
-        const content = await readFile(source, "utf8");
-        if (hasArchiveWarning(content)) fail(`source already contains archive warning: ${source}`);
-        await writeFile(destination, addArchiveWarning(content), "utf8");
-        await unlink(source);
-    } else {
-        await rename(source, destination);
-    }
-    return destination;
-}
 
-async function validateDirForArchive(source: string): Promise<void> {
-    const entries = await readdir(source, { withFileTypes: true });
-    for (const entry of entries) {
-        if (entry.isDirectory()) {
-            fail(`nested directories not supported: ${path.join(source, entry.name)}`);
-        }
-        if (entry.name.endsWith(".md")) {
-            const entry_path = path.join(source, entry.name);
-            const content = await readFile(entry_path, "utf8");
-            if (hasArchiveWarning(content)) fail(`entry already contains archive warning: ${entry_path}`);
-        }
-    }
-}
+# ---------- new / expand ----------
 
-async function archiveDirectory(source: string, dirname: string, archive_dir: string): Promise<string> {
-    const date_string = currentDateString();
-    const base_name = path.basename(source);
-    const stripped = stripDatePrefix(base_name);
-    const slug = slugify(stripped);
 
-    const entries = await readdir(source, { withFileTypes: true });
+def command_new(args):
+    if len(args) == 1 and args[0] == "--help":
+        print_new_help()
+        return
+    if len(args) == 0 or len(args) > 2:
+        print_new_help(err=True)
+        sys.exit(1)
 
-    const initial = path.join(archive_dir, `${date_string}-${dirname}-${slug}`);
-    const destination = uniquePath(initial, true);
-    await mkdir(destination, { recursive: true });
+    date_string = current_date_string()
+    project_root = find_project_root(os.getcwd())
+    plan_dir = os.path.join(project_root, "plan")
 
-    for (const entry of entries) {
-        const entry_source = path.join(source, entry.name);
-        const entry_stripped = stripDatePrefix(entry.name);
-        const entry_destination = path.join(destination, `${date_string}-${entry_stripped}`);
+    if len(args) == 1:
+        slug = slugify(args[0])
+        file_path = os.path.join(plan_dir, slug + ".md")
+        assert_missing(file_path, "file")
+        os.makedirs(plan_dir, exist_ok=True)
+        write_text(file_path, file_template(date_string, slug))
+        print(os.path.relpath(file_path, project_root))
+        return
 
-        if (entry.name.endsWith(".md")) {
-            const content = await readFile(entry_source, "utf8");
-            await writeFile(entry_destination, addArchiveWarning(content), "utf8");
-            await unlink(entry_source);
-        } else {
-            await rename(entry_source, entry_destination);
-        }
-    }
+    dir_slug = slugify(args[0])
+    file_slug = slugify(args[1])
+    flat_collision = os.path.join(plan_dir, dir_slug + ".md")
+    if os.path.exists(flat_collision):
+        fail(
+            "flat plan already exists: "
+            + os.path.relpath(flat_collision, project_root)
+            + " (run 'plan expand' first)"
+        )
+    feature_dir = os.path.join(plan_dir, dir_slug)
+    file_path = os.path.join(feature_dir, file_slug + ".md")
+    assert_missing(file_path, "file")
+    os.makedirs(feature_dir, exist_ok=True)
+    write_text(file_path, file_template(date_string, file_slug))
+    print(os.path.relpath(file_path, project_root))
 
-    await rmdir(source);
-    return destination;
-}
 
-async function commandArchive(args: string[]): Promise<void> {
-    if (args.length === 1 && args[0] === "--help") {
-        printArchiveHelp();
-        return;
-    }
-    if (args.length < 2) {
-        printArchiveHelp(true);
-        process.exit(1);
-    }
+def command_expand(args):
+    if len(args) == 1 and args[0] == "--help":
+        print_expand_help()
+        return
+    if len(args) < 2 or len(args) > 3:
+        print_expand_help(err=True)
+        sys.exit(1)
 
-    const dirname = args[0];
-    if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(dirname)) fail(`invalid dirname: ${JSON.stringify(dirname)}`);
+    project_root = find_project_root(os.getcwd())
+    plan_dir = os.path.join(project_root, "plan")
+    dir_slug = slugify(args[0])
+    old_slug = slugify(args[1])
+    new_slug = slugify(args[2]) if len(args) == 3 else old_slug
 
-    const source_args = args.slice(1);
-    const project_root = findProjectRoot(process.cwd());
-    const archive_dir = path.join(project_root, "archive", dirname);
+    source = os.path.join(plan_dir, old_slug + ".md")
+    if not os.path.exists(source):
+        fail("source file does not exist: " + os.path.relpath(source, project_root))
 
-    // Pre-validate every source before any mutation.
-    const validated: Array<{ source: string; isDir: boolean }> = [];
-    for (const raw of source_args) {
-        const source = path.resolve(raw);
-        if (!existsSync(source)) fail(`source does not exist: ${raw}`);
-        const stat = statSync(source);
-        if (stat.isDirectory()) {
-            await validateDirForArchive(source);
-            validated.push({ source, isDir: true });
-        } else {
-            if (source.endsWith(".md")) {
-                const content = await readFile(source, "utf8");
-                if (hasArchiveWarning(content)) fail(`source already contains archive warning: ${source}`);
-            }
-            validated.push({ source, isDir: false });
-        }
-    }
+    feature_dir = os.path.join(plan_dir, dir_slug)
+    destination = os.path.join(feature_dir, new_slug + ".md")
+    assert_missing(destination, "file")
+    os.makedirs(feature_dir, exist_ok=True)
+    os.rename(source, destination)
+    print(os.path.relpath(source, project_root) + " -> " + os.path.relpath(destination, project_root))
 
-    await mkdir(archive_dir, { recursive: true });
-    for (const { source, isDir } of validated) {
-        const destination = isDir
-            ? await archiveDirectory(source, dirname, archive_dir)
-            : await archiveFile(source, dirname, archive_dir);
-        console.log(`${path.relative(project_root, source)} -> ${path.relative(project_root, destination)}`);
-    }
-}
 
-// ---------- top-level dispatch ----------
+# ---------- archive ----------
 
-const args = process.argv.slice(2);
 
-if (args.length === 1 && args[0] === "--describe") {
-    console.log("Manage plan files and archive anything into ./archive/");
-    process.exit(0);
-}
+def archive_file(source, dirname, archive_dir):
+    date_string = current_date_string()
+    base_name = os.path.basename(source)
+    stem, ext = os.path.splitext(base_name)
+    slug = slugify(strip_date_prefix(stem))
 
-if (args.length === 0) {
-    printHelp(true);
-    process.exit(1);
-}
+    initial = os.path.join(archive_dir, date_string + "-" + dirname + "-" + slug + ext)
+    destination = unique_path(initial, is_dir=False)
 
-if (args.length === 1 && args[0] === "--help") {
-    printHelp();
-    process.exit(0);
-}
+    if ext == ".md":
+        content = read_text(source)
+        if has_archive_warning(content):
+            fail("source already contains archive warning: " + source)
+        write_text(destination, add_archive_warning(content))
+        os.remove(source)
+    else:
+        os.rename(source, destination)
+    return destination
 
-const subcommand = args[0];
-const subcommand_args = args.slice(1);
 
-switch (subcommand) {
-    case "new":
-        await commandNew(subcommand_args);
-        break;
-    case "expand":
-        await commandExpand(subcommand_args);
-        break;
-    case "archive":
-        await commandArchive(subcommand_args);
-        break;
-    default:
-        fail(`unknown command: ${subcommand}`);
-}
+def list_entries(dir_path):
+    # Sorted so archive output order does not depend on filesystem listing order.
+    with os.scandir(dir_path) as iterator:
+        return sorted(iterator, key=lambda entry: entry.name)
+
+
+def validate_dir_for_archive(source):
+    for entry in list_entries(source):
+        if entry.is_dir(follow_symlinks=False):
+            fail("nested directories not supported: " + os.path.join(source, entry.name))
+        if entry.name.endswith(".md"):
+            entry_path = os.path.join(source, entry.name)
+            if has_archive_warning(read_text(entry_path)):
+                fail("entry already contains archive warning: " + entry_path)
+
+
+def archive_directory(source, dirname, archive_dir):
+    date_string = current_date_string()
+    slug = slugify(strip_date_prefix(os.path.basename(source)))
+
+    entries = list_entries(source)
+
+    initial = os.path.join(archive_dir, date_string + "-" + dirname + "-" + slug)
+    destination = unique_path(initial, is_dir=True)
+    os.makedirs(destination, exist_ok=True)
+
+    for entry in entries:
+        entry_source = os.path.join(source, entry.name)
+        entry_destination = os.path.join(destination, date_string + "-" + strip_date_prefix(entry.name))
+        if entry.name.endswith(".md"):
+            write_text(entry_destination, add_archive_warning(read_text(entry_source)))
+            os.remove(entry_source)
+        else:
+            os.rename(entry_source, entry_destination)
+
+    os.rmdir(source)
+    return destination
+
+
+def command_archive(args):
+    if len(args) == 1 and args[0] == "--help":
+        print_archive_help()
+        return
+    if len(args) < 2:
+        print_archive_help(err=True)
+        sys.exit(1)
+
+    dirname = args[0]
+    if not re.match(r"^[a-zA-Z0-9][a-zA-Z0-9_-]*$", dirname):
+        fail("invalid dirname: " + json.dumps(dirname))
+
+    project_root = find_project_root(os.getcwd())
+    archive_dir = os.path.join(project_root, "archive", dirname)
+
+    # Pre-validate every source before any mutation, so a bad arg leaves nothing half-archived.
+    validated = []
+    for raw in args[1:]:
+        source = os.path.abspath(raw)
+        if not os.path.exists(source):
+            fail("source does not exist: " + raw)
+        if os.path.isdir(source):
+            validate_dir_for_archive(source)
+            validated.append((source, True))
+        else:
+            if source.endswith(".md") and has_archive_warning(read_text(source)):
+                fail("source already contains archive warning: " + source)
+            validated.append((source, False))
+
+    os.makedirs(archive_dir, exist_ok=True)
+    for source, is_dir in validated:
+        if is_dir:
+            destination = archive_directory(source, dirname, archive_dir)
+        else:
+            destination = archive_file(source, dirname, archive_dir)
+        print(os.path.relpath(source, project_root) + " -> " + os.path.relpath(destination, project_root))
+
+
+# ---------- top-level dispatch ----------
+
+
+def main(args):
+    if len(args) == 1 and args[0] == "--describe":
+        print("Manage plan files and archive anything into ./archive/")
+        return
+    if len(args) == 0:
+        print_help(err=True)
+        sys.exit(1)
+    if len(args) == 1 and args[0] == "--help":
+        print_help()
+        return
+
+    commands = {"new": command_new, "expand": command_expand, "archive": command_archive}
+    command = commands.get(args[0])
+    if command is None:
+        fail("unknown command: " + args[0])
+    command(args[1:])
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

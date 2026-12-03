@@ -8,9 +8,7 @@ set -euo pipefail
 conf="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 work="$(dirname "$conf")"
 code="$work/code"
-temp="$HOME/Downloads"
 tilde="~" # for display only, bash 3.2 (macos) prints a literal \~ otherwise
-drop="$HOME/Dropbox"
 
 # which os dir to link next to common/
 case "$(uname -s)" in
@@ -19,7 +17,7 @@ case "$(uname -s)" in
   *) echo "[ERROR] unsupported os: $(uname -s)"; exit 1 ;;
 esac
 
-# installers in other/ to skip, space separated (eg: SKIP_INSTALL="claude pi")
+# installers in other/ to skip, space separated (eg: SKIP_INSTALL="claude rex")
 skip_install=" ${SKIP_INSTALL:-} "
 
 # shared helpers: DRY_RUN, run_safe, trash_existing, link_if_exists
@@ -101,12 +99,6 @@ link_config(){
 #############################################################################
 # PROGRAM
 #############################################################################
-
-# guard that dropbox exists
-if [[ ! -d "$drop" ]];then
-  echo "[ERROR] Dropbox must be setup first"
-  exit 1
-fi
 
 check_collisions config
 check_collisions home

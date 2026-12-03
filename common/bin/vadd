@@ -1,9 +1,8 @@
 #!/bin/bash
 # vadd - Stage files for git commit
 #
-# Unified wrapper for staging files. Works with git repositories only
-# (not supported in jj repositories). Stages all files if no arguments
-# provided, or specific files if paths are given.
+# Stages all files if no arguments are provided, or specific files if
+# paths are given.
 #
 # Usage:
 #   vadd [files...]
@@ -24,11 +23,8 @@ if [[ "$1" == "--help" ]]; then
     exit 0
 fi
 
-vcs_info=$(vdetect) || exit 1
-vcs="${vcs_info%% *}"
-
-if [[ "$vcs" == "jj" ]]; then
-    echo "ERROR: vadd not supported in jj repositories"
+if ! git rev-parse --git-dir >/dev/null 2>&1; then
+    echo "ERROR: not in a git repository" >&2
     exit 1
 fi
 

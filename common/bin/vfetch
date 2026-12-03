@@ -1,8 +1,7 @@
 #!/bin/bash
 # vfetch - Fetch from remote repository
 #
-# Unified wrapper for fetching remote changes. Works with both jj
-# and git repositories.
+# Fetches all remotes, pruning stale refs.
 #
 # Usage:
 #   vfetch
@@ -16,16 +15,13 @@ if [[ "$1" == "--help" ]]; then
     echo "Usage: vfetch"
     echo ""
     echo "Fetch from remote repository."
-    echo "  jj: runs 'jj git fetch'"
-    echo "  git: runs 'git fetch -patv' (prune, all, tags, verbose)"
+    echo "  Runs 'git fetch -patv' (prune, all, tags, verbose)"
     exit 0
 fi
 
-vcs_info=$(vdetect) || exit 1
-vcs="${vcs_info%% *}"
-
-if [[ "$vcs" == "jj" ]]; then
-    jj git fetch
-    exit 0
+if ! git rev-parse --git-dir >/dev/null 2>&1; then
+    echo "ERROR: not in a git repository" >&2
+    exit 1
 fi
+
 git fetch -patv

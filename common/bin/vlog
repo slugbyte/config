@@ -1,7 +1,7 @@
 #!/bin/bash
 # vlog - Show commit history
 #
-# Unified wrapper for viewing commit history. Shows a formatted,
+# Shows a formatted,
 # colorized log with graph visualization. Accepts optional arguments
 # to customize output.
 #
@@ -10,9 +10,8 @@
 #
 # Examples:
 #   vlog               # show commit history with graph
-#   vlog 15            # show last 15 commits (jj shorthand)
 #   vlog -n 5          # show last 5 commits
-#   vlog --oneline     # compact output (git)
+#   vlog --oneline     # compact output
 
 [[ "$1" == "--describe" ]] && echo "Show commit history with graph" && exit 0
 
@@ -20,39 +19,14 @@ if [[ "$1" == "--help" ]]; then
     echo "Usage: vlog [args...]"
     echo ""
     echo "Show commit history with graph visualization."
-    echo "All arguments are passed to the underlying VCS command."
-    echo ""
-    echo "Defaults:"
-    echo "  jj: shows status + last 10 commits"
-    echo "  git: shows colored graph with author and relative date"
+    echo "All arguments are passed to git log."
+    echo "  No args    Colored graph with author and relative date"
     exit 0
 fi
 
-vcs_info=$(vdetect) || exit 1
-vcs="${vcs_info%% *}"
-
-if [[ "$vcs" == "jj" ]]; then
-    JJ_LOG_TEMPLATE='
-    separate(" ",
-      format_short_change_id(change_id),
-      if(description, description.first_line(), description_placeholder),
-      if(conflict, label("conflict", "conflict")),
-      if(empty, label("empty", "(empty)")),
-      committer.timestamp().ago(),
-      bookmarks,
-      tags,
-    ) ++ "\n"
-    '
-    jj status
-    echo
-    if [[ $# -eq 0 ]]; then
-        jj log -r 'all()' -n 10 --template "$JJ_LOG_TEMPLATE"
-    elif [[ $# -eq 1 && "$1" =~ ^[0-9]+$ ]]; then
-        jj log -r 'all()' -n "$1" --template "$JJ_LOG_TEMPLATE"
-    else
-        jj log --template "$JJ_LOG_TEMPLATE" "$@"
-    fi
-    exit 0
+if ! git rev-parse --git-dir >/dev/null 2>&1; then
+    echo "ERROR: not in a git repository" >&2
+    exit 1
 fi
 
 if [[ $# -eq 0 ]]; then

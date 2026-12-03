@@ -1,2 +1,0 @@
--- lazy config
-require("slugbyte")

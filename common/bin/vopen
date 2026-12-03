@@ -1,39 +1,33 @@
 #!/bin/bash
 # vopen - Open repository in browser
 #
-# Unified wrapper for opening the remote repository in a web browser.
-# Uses git-open to open GitHub/GitLab/etc pages.
+# Opens the current repository on its forge (GitHub, GitLab, Codeberg) using
+# the repo-open CLI. Passes a branch through when one is given.
 #
 # Usage:
 #   vopen [branch]
 #
 # Examples:
-#   vopen              # open current branch in browser
-#   vopen main         # open main branch in browser
-#   vopen feature/foo  # open specific branch
+#   vopen              # open the current branch
+#   vopen main         # open the main branch
+#   vopen feature/foo  # open a specific branch
 
 [[ "$1" == "--describe" ]] && echo "Open repository in browser" && exit 0
 
 if [[ "$1" == "--help" ]]; then
     echo "Usage: vopen [branch]"
     echo ""
-    echo "Open repository in browser."
-    echo "  branch   Branch to open (default: current branch or main for jj)"
+    echo "Open repository in browser with repo-open."
+    echo "  branch   Branch to open (default: current branch)"
     exit 0
 fi
 
-vcs_info=$(vdetect) || exit 1
-vcs="${vcs_info%% *}"
-vcs_root="${vcs_info#* }"
-
-if [[ "$vcs" == "jj" ]]; then
-    branch="${1:-main}"
-    git -C "$vcs_root" open origin "$branch"
-    exit 0
+if ! command -v repo-open >/dev/null 2>&1; then
+    echo "ERROR: repo-open not found on PATH" >&2
+    exit 1
 fi
 
 if [[ -n "$1" ]]; then
-    git open origin "$1"
-else
-    git open
+    exec repo-open --branch "$1"
 fi
+exec repo-open

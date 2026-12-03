@@ -1,9 +1,7 @@
 #!/bin/bash
 # vdesc - Edit commit description/message
 #
-# Unified wrapper for editing commit messages. In jj repos, edits the
-# current change description. In git repos, amends the last commit
-# message with GPG signing.
+# Amends the last commit message with GPG signing.
 #
 # Usage:
 #   vdesc [message]
@@ -11,7 +9,6 @@
 # Examples:
 #   vdesc                      # open editor to edit message
 #   vdesc "fix: typo"          # set message directly
-#   vdesc "feat: add login"    # amend last commit message (git)
 
 [[ "$1" == "--describe" ]] && echo "Edit commit description/message" && exit 0
 
@@ -22,21 +19,13 @@ if [[ "$1" == "--help" ]]; then
     echo "  No args    Open editor to edit message"
     echo "  message    Set message directly"
     echo ""
-    echo "In jj: edits current change description"
-    echo "In git: amends last commit message (GPG signed)"
+    echo "Amends the last commit message (GPG signed)."
     exit 0
 fi
 
-vcs_info=$(vdetect) || exit 1
-vcs="${vcs_info%% *}"
-
-if [[ "$vcs" == "jj" ]]; then
-    if [[ -n "$1" ]]; then
-        jj desc -m "$1"
-    else
-        jj desc
-    fi
-    exit 0
+if ! git rev-parse --git-dir >/dev/null 2>&1; then
+    echo "ERROR: not in a git repository" >&2
+    exit 1
 fi
 
 if [[ -n "$1" ]]; then

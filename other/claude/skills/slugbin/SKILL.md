@@ -14,7 +14,9 @@ Use this skill when creating or modifying scripts in `$conf/common/bin` (or the 
 
 - Scripts have no file extension — the shebang determines the interpreter.
 - Scripts must be executable (`chmod +x`).
-- Bash scripts use `#!/bin/bash`. Bun scripts use `#!/usr/bin/env bun`.
+- Bash scripts use `#!/bin/bash`. Python scripts use `#!/usr/bin/env python3`.
+- Python scripts stay stdlib-only and 3.9-compatible so they run on stock macOS and Linux.
+- Don't use Bun or Node: they aren't installed on every machine.
 
 ## Required Flags
 
@@ -50,7 +52,6 @@ fi
 - First line is always `Usage:`.
 - Blank line after usage.
 - Options/args indented with two spaces, descriptions aligned.
-- If VCS-aware, note the jj and git behavior separately.
 
 ## Header Comment Block
 
@@ -76,14 +77,14 @@ Every script starts with a header comment immediately after the shebang:
 Scripts that wrap version control commands follow extra conventions:
 
 - Name starts with `v` (e.g., `vstat`, `vcommit`, `vpush`).
-- Use `vdetect` to determine VCS type and repo root:
+- Check for a git repo before doing anything else:
   ```bash
-  vcs_info=$(vdetect) || exit 1
-  vcs="${vcs_info%% *}"
+  if ! git rev-parse --git-dir >/dev/null 2>&1; then
+      echo "ERROR: not in a git repository" >&2
+      exit 1
+  fi
   ```
-- Handle jj first, then git. Use `exit 0` after the jj block.
-- Git commits use GPG signing (`-S` flag) and verification (`git verify-commit HEAD`).
-- Use `--no-pager` for jj commands that might page.
+- Git commits use signing (`-S` flag) and verification (`git verify-commit HEAD`).
 
 ## Style
 

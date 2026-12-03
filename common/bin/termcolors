@@ -1,113 +1,101 @@
-#!/usr/bin/env node
-// termcolors - Display 256-color terminal palette
-//
-// Shows all 256 terminal colors as swatches with their color codes.
-// Useful for picking colors for terminal themes and configurations.
-//
-// Usage:
-//   termcolors
-//
-// Examples:
-//   termcolors         # display full 256 color palette
+#!/usr/bin/env python3
+# termcolors - Display 256-color terminal palette
+#
+# Shows all 256 terminal colors as swatches with their color codes.
+# Useful for picking colors for terminal themes and configurations.
+#
+# Usage:
+#   termcolors
+#
+# Examples:
+#   termcolors         # display full 256 color palette
 
-if (process.argv[2] === "--describe") {
-  console.log("Display 256-color terminal palette");
-  process.exit(0);
-}
+import shutil
+import sys
 
-if (process.argv[2] === "--help") {
-  console.log("Usage: termcolors");
-  console.log("");
-  console.log("Display 256-color terminal palette viewer.");
-  console.log("Shows system colors, 216-color cube, and grayscale.");
-  process.exit(0);
-}
+if len(sys.argv) > 1 and sys.argv[1] == "--describe":
+    print("Display 256-color terminal palette")
+    sys.exit(0)
 
-const { stdout } = process;
+if len(sys.argv) > 1 and sys.argv[1] == "--help":
+    print("Usage: termcolors")
+    print("")
+    print("Display 256-color terminal palette viewer.")
+    print("Shows system colors, 216-color cube, and grayscale.")
+    sys.exit(0)
 
-const cols = stdout.columns || 80;
-const rows = stdout.rows || 24;
+RESET = "\x1b[0m"
+SWATCH_WIDTH = 6
+SWATCH_DISPLAY_MIN = SWATCH_WIDTH + 2
 
-// ANSI escape helpers
-const bg = (n) => `\x1b[48;5;${n}m`;
-const fg = (n) => `\x1b[38;5;${n}m`;
-const reset = '\x1b[0m';
 
-// Contrast color for text on background
-const contrastFg = (n) => {
-  // Simple heuristic: colors 0-7, 16-27, 232-243 are dark
-  if (n <= 7 || (n >= 16 && n <= 27) || (n >= 232 && n <= 243)) {
-    return fg(255); // white text
-  }
-  if (n >= 8 && n <= 15) {
-    return fg(0); // black text for bright colors
-  }
-  // For 216-color cube (16-231): check if it's dark
-  if (n >= 16 && n <= 231) {
-    const idx = n - 16;
-    const r = Math.floor(idx / 36);
-    const g = Math.floor((idx % 36) / 6);
-    const b = idx % 6;
-    const luminance = 0.299 * r + 0.587 * g + 0.114 * b;
-    return luminance < 2.5 ? fg(255) : fg(0);
-  }
-  // Grayscale (232-255)
-  return n < 244 ? fg(255) : fg(0);
-};
+def terminal_size():
+    # Fall back to 80x24 when stdout is not a terminal, matching a pipe or a file.
+    if not sys.stdout.isatty():
+        return 80, 24
+    size = shutil.get_terminal_size((80, 24))
+    return size.columns, size.lines
 
-// Calculate layout
-const swatchWidth = 6; // "  NNN " 
-const minSwatchDisplay = swatchWidth + 2;
-const swatchesPerRow = Math.max(1, Math.floor(cols / minSwatchDisplay));
 
-function printColorGrid(start, end, title) {
-  console.log(`\n${fg(255)}${title}${reset}\n`);
-  
-  let col = 0;
-  for (let n = start; n <= end; n++) {
-    const label = String(n).padStart(3);
-    stdout.write(`${bg(n)}${contrastFg(n)} ${label} ${reset} `);
-    col++;
-    if (col >= swatchesPerRow) {
-      stdout.write('\n');
-      col = 0;
-    }
-  }
-  if (col !== 0) stdout.write('\n');
-}
+def bg(n):
+    return "\x1b[48;5;%dm" % n
 
-function printForegroundSamples(start, end, title) {
-  console.log(`\n${fg(255)}${title}${reset}\n`);
-  
-  let col = 0;
-  for (let n = start; n <= end; n++) {
-    const label = String(n).padStart(3);
-    stdout.write(`${fg(n)}█${label}${reset} `);
-    col++;
-    if (col >= swatchesPerRow) {
-      stdout.write('\n');
-      col = 0;
-    }
-  }
-  if (col !== 0) stdout.write('\n');
-}
 
-// Print different color sections
-console.log(`\n${'─'.repeat(Math.min(cols, 60))}`);
-console.log(`  Terminal: ${cols}x${rows}  |  256 Color Palette Viewer`);
-console.log(`${'─'.repeat(Math.min(cols, 60))}`);
+def fg(n):
+    return "\x1b[38;5;%dm" % n
 
-// System colors (0-15)
-printColorGrid(0, 7, '── System Colors (0-7) ──');
-printColorGrid(8, 15, '── Bright Colors (8-15) ──');
 
-// 216 color cube (16-231)
-printColorGrid(16, 231, '── 216 Color Cube (16-231) ──');
+def contrast_fg(n):
+    # Colors 0-7, 16-27, and 232-243 are dark, so they get white text.
+    if n <= 7 or 16 <= n <= 27 or 232 <= n <= 243:
+        return fg(255)
+    if 8 <= n <= 15:
+        return fg(0)
+    if 16 <= n <= 231:
+        index = n - 16
+        red = index // 36
+        green = (index % 36) // 6
+        blue = index % 6
+        luminance = 0.299 * red + 0.587 * green + 0.114 * blue
+        return fg(255) if luminance < 2.5 else fg(0)
+    return fg(255) if n < 244 else fg(0)
 
-// Grayscale (232-255)
-printColorGrid(232, 255, '── Grayscale (232-255) ──');
 
-// Foreground samples
-printForegroundSamples(0, 255, '── Foreground Colors ──');
+def print_grid(start, end, title, swatches_per_row, swatch):
+    out = sys.stdout
+    out.write("\n" + fg(255) + title + RESET + "\n\n")
+    column = 0
+    for n in range(start, end + 1):
+        out.write(swatch(n) + " ")
+        column += 1
+        if column >= swatches_per_row:
+            out.write("\n")
+            column = 0
+    if column != 0:
+        out.write("\n")
 
-console.log();
+
+def main():
+    columns, rows = terminal_size()
+    swatches_per_row = max(1, columns // SWATCH_DISPLAY_MIN)
+    rule = "─" * min(columns, 60)
+
+    def background_swatch(n):
+        return bg(n) + contrast_fg(n) + " %3d " % n + RESET
+
+    def foreground_swatch(n):
+        return fg(n) + "█%3d" % n + RESET
+
+    out = sys.stdout
+    out.write("\n" + rule + "\n")
+    out.write("  Terminal: %dx%d  |  256 Color Palette Viewer\n" % (columns, rows))
+    out.write(rule + "\n")
+    print_grid(0, 7, "── System Colors (0-7) ──", swatches_per_row, background_swatch)
+    print_grid(8, 15, "── Bright Colors (8-15) ──", swatches_per_row, background_swatch)
+    print_grid(16, 231, "── 216 Color Cube (16-231) ──", swatches_per_row, background_swatch)
+    print_grid(232, 255, "── Grayscale (232-255) ──", swatches_per_row, background_swatch)
+    print_grid(0, 255, "── Foreground Colors ──", swatches_per_row, foreground_swatch)
+    out.write("\n")
+
+
+main()

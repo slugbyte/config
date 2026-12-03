@@ -16,18 +16,9 @@
     "custom/cpu",
     "memory",
     "battery",
-    "custom/bar-ai-usage",
     "temperature",
     "clock"
   ],
-  "custom/bar-ai-usage": {
-    "exec": "~/workspace/conf/linux/bin/bar-ai-usage --waybar",
-    "interval": 300,
-    "return-type": "json",
-    "tooltip": true,
-    "on-click": "~/workspace/conf/linux/bin/bar-ai-usage --toggle && pkill -RTMIN+11 waybar",
-    "signal": 11
-  },
   "hyprland/workspaces": {
     "on-click": "activate",
     "format": "{icon}",
@@ -73,7 +64,7 @@
       "format": "{temperatureC}°C"
   },
   "custom/cpu": {
-    "exec": "~/workspace/conf/linux/bin/bar-cpu-info",
+    "exec": "bar-cpu-info",
     "interval": 5,
     "tooltip": false,
     "on-click": "omarchy-launch-or-focus-tui btop",
@@ -152,7 +143,7 @@
     }
   },
   "custom/window-name": {
-    "exec": "~/workspace/conf/linux/bin/window-name .",
+    "exec": "window-name .",
     "format": "({text})",
     "interval": 1,
     "hide-empty-text": true,

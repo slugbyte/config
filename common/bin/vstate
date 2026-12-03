@@ -2,7 +2,7 @@
 # vstate - Show full repository context
 #
 # Combines status, diff, and log into a single output for quick
-# situational awareness. Works with both jj and git repositories.
+# situational awareness.
 #
 # Usage:
 #   vstate
@@ -16,42 +16,19 @@ if [[ "$1" == "--help" ]]; then
     echo "Usage: vstate"
     echo ""
     echo "Show full repository context: status, diff, and recent history."
-    echo "  jj: status + diff + last 10 commits"
-    echo "  git: status + staged diff + unstaged diff + last 20 commits"
+    echo "  status + staged diff + unstaged diff + last 20 commits"
     exit 0
 fi
 
-vcs_info=$(vdetect) || exit 1
-vcs="${vcs_info%% *}"
+if ! git rev-parse --git-dir >/dev/null 2>&1; then
+    echo "ERROR: not in a git repository" >&2
+    exit 1
+fi
 
 section() {
     echo ""
     echo "── $1 ──"
 }
-
-if [[ "$vcs" == "jj" ]]; then
-    JJ_LOG_TEMPLATE='
-    separate(" ",
-      format_short_change_id(change_id),
-      if(description, description.first_line(), description_placeholder),
-      if(conflict, label("conflict", "conflict")),
-      if(empty, label("empty", "(empty)")),
-      committer.timestamp().ago(),
-      bookmarks,
-      tags,
-    ) ++ "\n"
-    '
-
-    section "status"
-    jj status --no-pager
-
-    section "diff"
-    jj diff --no-pager
-
-    section "log"
-    jj log -r 'all()' -n 10 --no-pager --template "$JJ_LOG_TEMPLATE"
-    exit 0
-fi
 
 section "status"
 git status

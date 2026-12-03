@@ -1,38 +1,31 @@
 #!/bin/bash
 # vdrop - Discard changes or abandon commits
 #
-# Unified wrapper for discarding work. In jj repos, abandons the
-# specified revision. In git repos, resets changes. Prompts for
-# confirmation when the reset would move HEAD (destructive operation).
+# Runs git reset. Prompts for confirmation when the reset would move
+# HEAD (destructive operation).
 #
 # Usage:
 #   vdrop [args...]
 #
 # Examples:
-#   vdrop              # reset all changes (git)
-#   vdrop HEAD~1       # reset to previous commit (git, prompts)
-#   vdrop @            # abandon current change (jj)
+#   vdrop              # unstage all changes
+#   vdrop HEAD~1       # reset to previous commit (prompts)
 
-[[ "$1" == "--describe" ]] && echo "Discard changes or abandon commits" && exit 0
+[[ "$1" == "--describe" ]] && echo "Reset changes or commits" && exit 0
 
 if [[ "$1" == "--help" ]]; then
     echo "Usage: vdrop [args...]"
     echo ""
-    echo "Discard changes or abandon commits."
-    echo "  jj: runs 'jj abandon'"
-    echo "  git: runs 'git reset'"
+    echo "Reset changes or commits with 'git reset'."
     echo ""
-    echo "In git mode, prompts for confirmation when arguments are"
+    echo "Prompts for confirmation when arguments are"
     echo "provided (since this may move HEAD and discard commits)."
     exit 0
 fi
 
-vcs_info=$(vdetect) || exit 1
-vcs="${vcs_info%% *}"
-
-if [[ "$vcs" == "jj" ]]; then
-    jj abandon "$@"
-    exit 0
+if ! git rev-parse --git-dir >/dev/null 2>&1; then
+    echo "ERROR: not in a git repository" >&2
+    exit 1
 fi
 
 # If arguments are provided, the reset may move HEAD (destructive)

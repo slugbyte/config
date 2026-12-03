@@ -1,8 +1,7 @@
 #!/bin/bash
 # vstat - Show repository status
 #
-# Unified wrapper for showing working directory status. Works with
-# both jj and git repositories.
+# Shows working directory status.
 #
 # Usage:
 #   vstat
@@ -16,16 +15,13 @@ if [[ "$1" == "--help" ]]; then
     echo "Usage: vstat"
     echo ""
     echo "Show repository status."
-    echo "  jj: runs 'jj status --no-pager'"
-    echo "  git: runs 'git status'"
+    echo "  Runs 'git status'"
     exit 0
 fi
 
-vcs_info=$(vdetect) || exit 1
-vcs="${vcs_info%% *}"
-
-if [[ "$vcs" == "jj" ]]; then
-    jj status --no-pager
-    exit 0
+if ! git rev-parse --git-dir >/dev/null 2>&1; then
+    echo "ERROR: not in a git repository" >&2
+    exit 1
 fi
+
 git status

@@ -47,9 +47,9 @@ For non-Zig code, follow project/ecosystem conventions and the project's configu
 
 ## Version Control
 
-Always use the `vcs` skill for all VCS operations -- never invoke `jj` or `git` directly.
+Use `git` directly. Don't amend, rebase, reset, or force push commits that are already pushed unless asked.
 
-Use this format for both jj change descriptions and git commits:
+Use this format for commit messages:
 
     Short title under 50 chars
 
@@ -58,8 +58,8 @@ Use this format for both jj change descriptions and git commits:
 
 ## Project Root
 
-- Use the `vroot` command (in `~/.local/bin`) whenever you need a project root path.
-- It prints the nearest ancestor containing `.jj`, then `.git`, then the current directory as fallback.
+- Use the `vroot` command (on `PATH`) whenever you need a project root path.
+- It prints the nearest ancestor containing `.git`, or the current directory as fallback.
 - Prefer `vroot` over guessing path depth or assuming `cwd == project root`.
 
 ## Todo Tool
@@ -92,7 +92,7 @@ Reviews follow Output Style (ASCII only, no decorative unicode).
   Example item: `M1: Clarify retry bounds. retry until success -> retry at most 3 times, then return error.Timeout`.
 
 - Pick one primary grouping axis per review (usually workflow buckets). Other attributes like severity or source go inline on the item, not as separate sections.
-- For multi-agent reviews, consolidate by action, not by reviewer. Don't partition sections by reviewer or prefix labels with reviewer names. Reassign subagent labels freely to keep the merged set simple. Attribution goes inline: `C1: auth race (flagged by buddy and claude)`. Merge duplicates, but preserve material disagreement inline.
+- For multi-agent reviews, consolidate by action, not by reviewer. Don't partition sections by reviewer or prefix labels with reviewer names. Reassign subagent labels freely to keep the merged set simple. Attribution goes inline: `C1: auth race (flagged by security and correctness reviewers)`. Merge duplicates, but preserve material disagreement inline.
 - After producing a `review-*.md` file or presenting plan-review findings, STOP and wait for the user to request a fixup. Do not iterate review -> fixup -> review autonomously.
 
 ## Zig
