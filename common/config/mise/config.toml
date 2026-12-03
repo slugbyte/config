@@ -1,0 +1,12 @@
+[tools]
+node = "25.2.1"
+odin = "dev-2026-01"
+# latest stable, `mise up` moves them forward
+rust = "stable"
+zig = "latest"
+go = "latest"
+
+[settings]
+# keep rust where config.fish puts it, mise defaults to ~/.cargo and ~/.rustup
+rust.cargo_home = "~/.local/share/cargo"
+rust.rustup_home = "~/.local/share/rustup"

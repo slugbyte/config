@@ -1,0 +1,48 @@
+[user]
+    name = Duncan Marsh
+    email = slugbyte@slugbyte.com
+	signingKey = ~/.ssh/id_ed25519.pub
+[gpg]
+    program = gpg
+	format = ssh
+[gpg "ssh"]
+	allowedSignersFile = ~/.ssh/allowed_signers
+[commit]
+    verbose = true
+    gpgSign = true
+[tag]
+    gpgSign = true
+[core]
+    editor = hx
+[pull]
+    rebase = true
+[init]
+  defaultBranch = main
+[color]
+    branch = true
+    status = true
+    push = true
+    interactive = true
+    pager = true
+    diff = true
+[color.diff]
+    meta = 255
+    context = 244
+    frag = 4
+    old = 1
+    new = 2
+[color.push]
+    error = 1
+[color.branch]
+    current = 2
+    local = 4
+    remote = 3
+    upstream = 1
+[color.status]
+    changed = 4
+    added = 2
+    untracked = 3
+    unmerged = 3
+    header = 255
+    branch = 4
+ 

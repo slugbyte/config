@@ -1,14 +1,14 @@
 ---
 name: slugbin
 description: >
-  Conventions for creating or modifying personal scripts in ~/workspace/conf/bin.
+  Conventions for creating or modifying personal scripts in $conf/common/bin.
   Trigger when adding, editing, or discussing scripts in the bin directory.
 allowed-tools: Bash(chmod *), Write, Edit, Read
 ---
 
 # Slugbin
 
-Use this skill when creating or modifying scripts in `~/workspace/conf/bin`.
+Use this skill when creating or modifying scripts in `$conf/common/bin` (or the os-only `$conf/linux/bin` and `$conf/mac/bin`).
 
 ## File Conventions
 

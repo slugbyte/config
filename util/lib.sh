@@ -11,7 +11,11 @@
 DRY_RUN=true
 [[ "${1:-}" == "--plz" ]] && DRY_RUN=false
 
-trash="$HOME/.local/share/Trash/files"
+if [[ "$(uname -s)" == "Darwin" ]]; then
+  trash="$HOME/.Trash"
+else
+  trash="$HOME/.local/share/Trash/files"
+fi
 trashed_filepath_list=()
 dangling_filepath_list=()
 

@@ -1,0 +1,176 @@
+// NOTE: (slugbyte) zed helix-mode keymap that mirrors the qwerty keymap in
+// helix-term/src/keymap/default.rs. Zed's helix mode is incomplete, so a few binds have no
+// equivalent: K keep_selections, space J save_selection, A-X shrink_to_line_bounds.
+// backspace undoes the last selection change, the closest match to remove_primary_selection.
+// install: syscp slugbyte/zed/keymap.json ~/.config/zed/keymap.json
+[
+  {
+    "context": "(vim_mode == helix_normal || vim_mode == helix_select) && !menu",
+    "bindings": {
+      // line motion like the old workman N/I
+      "shift-h": "vim::FirstNonWhitespace",
+      "shift-l": "vim::EndOfLine",
+      "home": "vim::StartOfDocument",
+      "end": "vim::EndOfDocument",
+      "shift-m": "vim::Matching",
+      "shift-g": "vim::HelixJumpToWord",
+
+      // delete / change: c and D don't yank, C does
+      "shift-d": "editor::Delete",
+      "c": "vim::HelixSubstituteNoYank",
+      "shift-c": "vim::HelixSubstitute",
+      "alt-c": ["editor::ToggleComments", { "advance_downwards": false }],
+      "alt-d": "vim::HelixDuplicateBelow",
+      "alt-shift-d": "vim::HelixDuplicateAbove",
+      "alt-shift-c": null,
+      "alt-p": "vim::HelixReplaceWithYanked",
+      // trimmed: no increment, extra syntax keys, comment alias, reverse search, debug menu
+      "ctrl-a": null,
+      "alt-i": null,
+      "alt-n": null,
+      "alt-b": null,
+      "alt-e": null,
+      "ctrl-c": null,
+      "?": null,
+      // keys e doesn't have: K keep / S split-regex have no zed equivalent, plus vim leftovers
+      "shift-k": null,
+      "shift-s": null,
+      "ctrl-q": null,
+      "^": null,
+      "0": null,
+      "space shift-g l": null,
+      "space shift-g r": null,
+      "space shift-g b": null,
+      "space shift-g c": null,
+      "space shift-g h": null,
+      "space shift-g i": null,
+      "space shift-g o": null,
+      "space shift-g n": null,
+      "space shift-g t": null,
+      "space shift-g ctrl-l": null,
+
+      // selections
+      "tab": "vim::OtherEnd",
+      "backspace": "editor::UndoSelection",
+      "alt-=": null,
+      "'": "vim::ChangeCase",
+      // view alignment: @ top, $ center, # bottom
+      "@": "editor::ScrollCursorTop",
+      "$": "editor::ScrollCursorCenter",
+      "#": "editor::ScrollCursorBottom",
+      ",": "vim::RepeatFind",
+      "alt-left": "editor::SelectPreviousSyntaxNode",
+      "alt-up": "editor::SelectLargerSyntaxNode",
+      "alt-down": "editor::SelectSmallerSyntaxNode",
+      "alt-right": "editor::SelectNextSyntaxNode",
+      "alt-r": ["editor::SplitSelectionIntoLines", { "keep_selections": true }],
+
+      // macros on z / Z
+      "z": "vim::ToggleRecord",
+      "shift-z": "vim::ReplayLastRecording",
+
+      // no view menu; q saves all like ~/.config/helix/config.toml (:wa). Q (:qa) is left
+      // unbound in zed on purpose so it can't quit the app.
+      "q": "workspace::SaveAll",
+      "shift-q": null,
+      "shift-v": "editor::ScrollCursorTop",
+
+      // clipboard menu on Y (zed settings use internal registers like helix);
+      // shift-y alone (vim yank line) would make Y wait for a second key
+      "shift-y": null,
+      "shift-y y": "editor::Copy",
+      "shift-y shift-y": "editor::Copy",
+      "shift-y p": "editor::Paste",
+      "shift-y shift-p": "editor::Paste",
+      "ctrl-p": "editor::Paste",
+
+      // diagnostics
+      "-": "editor::GoToPreviousDiagnostic",
+      "_": "editor::GoToDiagnostic",
+
+      // lsp / search
+      "shift-r": "editor::Hover",
+      "ctrl-d": "editor::GoToDefinition",
+      "ctrl-r": "editor::Rename",
+
+      // jumplist
+      "{": "pane::GoBack",
+      "}": "pane::GoForward",
+      "ctrl-i": null,
+
+      // windows, on both ctrl and alt; x closes; s splits side by side, v stacks
+      "ctrl-s": "pane::SplitRight",
+      "alt-s": "pane::SplitRight",
+      "ctrl-v": "pane::SplitDown",
+      "alt-v": "pane::SplitDown",
+      "space w s": "pane::SplitRight",
+      "space w v": "pane::SplitDown",
+      "ctrl-x": "pane::CloseActiveItem",
+      "alt-x": "pane::CloseActiveItem",
+      "ctrl-o": "workspace::CloseInactiveTabsAndPanes",
+      "alt-o": "workspace::CloseInactiveTabsAndPanes",
+      "ctrl-h": "workspace::ActivatePaneLeft",
+      "alt-h": "workspace::ActivatePaneLeft",
+      "ctrl-j": "workspace::ActivatePaneDown",
+      "alt-j": "workspace::ActivatePaneDown",
+      "ctrl-k": "workspace::ActivatePaneUp",
+      "alt-k": "workspace::ActivatePaneUp",
+      "ctrl-l": "workspace::ActivatePaneRight",
+      "alt-l": "workspace::ActivatePaneRight",
+      "space w x": "pane::CloseActiveItem",
+
+      // paging: pageup/pagedown full, ctrl-b/u ctrl-f half
+      "pageup": "vim::PageUp",
+      "pagedown": "vim::PageDown",
+      "ctrl-b": "vim::ScrollUp",
+      "ctrl-u": "vim::ScrollUp",
+      "ctrl-f": "vim::ScrollDown",
+
+      // vim's z / Z prefixes would make z and Z wait for a second key
+      "z enter": null,
+      "z -": null,
+      "z ^": null,
+      "z +": null,
+      "z t": null,
+      "z z": null,
+      "z .": null,
+      "z b": null,
+      "z a": null,
+      "z shift-a": null,
+      "z c": null,
+      "z shift-c": null,
+      "z o": null,
+      "z shift-o": null,
+      "z f": null,
+      "z shift-m": null,
+      "z shift-r": null,
+      "z l": null,
+      "z h": null,
+      "z shift-l": null,
+      "z shift-h": null,
+      "shift-z shift-q": null,
+      "shift-z shift-z": null
+    }
+  },
+  {
+    // 0 is unbound above, but must still work as a digit inside a count (10j)
+    "context": "VimControl && VimCount",
+    "bindings": {
+      "0": ["vim::Number", 0]
+    }
+  },
+  {
+    // esc in normal mode drops the extra selections (unruly_normal_mode_or_keep_primary_selection)
+    "context": "VimControl && vim_mode == helix_normal && !menu && !BufferSearchBar",
+    "bindings": {
+      "escape": "vim::HelixKeepNewestSelection"
+    }
+  },
+  {
+    "context": "vim_mode == insert",
+    "bindings": {
+      "ctrl-backspace": "editor::DeleteToPreviousWordStart",
+      "ctrl-delete": "editor::DeleteToNextWordEnd"
+    }
+  }
+]

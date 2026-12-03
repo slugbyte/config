@@ -45,3 +45,21 @@
  |   i..|  |...i  vvvv  vvvv vvvvv   v     |||
 vv   vvvvvvvvvvvvvvv     vvvvvvv     |     |||  v v v v
 ```
+
+## layout
+
+```
+common/   config/ -> ~/.config   home/ -> ~   bin/ (on PATH)   shared by every os
+linux/    config/ home/ bin/ system/                           linux (omarchy/hyprland) only
+mac/      config/ home/ bin/                                   macos only
+other/    */install.sh                                         app installers run by link.sh
+archive/  old configs, never linked
+```
+
+`./link.sh` previews, `./link.sh --plz` links `common/` plus the dir for the
+current os. A name in both `common/` and the os dir is an error.
+`SKIP_INSTALL="claude pi" ./link.sh --plz` skips installers in `other/`.
+
+Shell env and aliases live in `common/config/fish/config.fish`, with a
+`switch` for the per-os bits. Machine-local secrets go in the gitignored
+`common/config/fish/secrets.fish`.

@@ -1,0 +1,77 @@
+{
+  "layer" : {
+    "bindings" : [
+      {
+        "action" : "pane.focus.left",
+        "keys" : [
+          "alt+shift+h"
+        ],
+        "source" : "settings"
+      },
+      {
+        "action" : "pane.focus.right",
+        "keys" : [
+          "alt+shift+l"
+        ],
+        "source" : "settings"
+      },
+      {
+        "action" : "pane.focus.up",
+        "keys" : [
+          "alt+shift+k"
+        ],
+        "source" : "settings"
+      },
+      {
+        "action" : "pane.focus.down",
+        "keys" : [
+          "alt+shift+j"
+        ],
+        "source" : "settings"
+      }
+    ],
+    "name" : "settings",
+    "removals" : [
+      {
+        "action" : "pane.focus.left",
+        "keys" : [
+          "alt+cmd+left"
+        ]
+      },
+      {
+        "action" : "pane.send_key",
+        "keys" : [
+          "alt+left"
+        ]
+      },
+      {
+        "action" : "pane.focus.right",
+        "keys" : [
+          "alt+cmd+right"
+        ]
+      },
+      {
+        "action" : "pane.send_key",
+        "keys" : [
+          "alt+right"
+        ]
+      },
+      {
+        "action" : "pane.focus.up",
+        "keys" : [
+          "alt+cmd+up"
+        ]
+      },
+      {
+        "action" : "pane.focus.down",
+        "keys" : [
+          "alt+cmd+down"
+        ]
+      }
+    ]
+  },
+  "migrations" : [
+    "bracket-characters"
+  ],
+  "version" : 1
+}

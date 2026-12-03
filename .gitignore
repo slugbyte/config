@@ -914,7 +914,17 @@ yarn-debug.log*
 yarn-error.log*
 
 # Generated local binaries.
-/bin/brave
+/common/bin/brave
 
 # Local secrets.
-/config/slugbyte/secrets.sh
+/common/config/fish/secrets.fish
+
+# fish rewrites this on its own, config.fish sets everything it needs
+/common/config/fish/fish_variables
+
+# zed: prompt library db and dated backups are machine-local
+/common/config/zed/prompts/
+/common/config/zed/*.bak-*
+
+# claude app syncs account skills here
+/other/claude/skills/synced/

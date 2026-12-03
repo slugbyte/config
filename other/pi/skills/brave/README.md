@@ -21,7 +21,7 @@
    ./install.sh
    ```
 
-This installs a compiled `brave` binary into `~/workspace/conf/bin/brave`.
+This installs a compiled `brave` binary into `$conf/common/bin/brave`.
 
 ## Local files
 

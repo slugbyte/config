@@ -1,0 +1,8 @@
+#command
+j forw-line
+k back-line
+h back-scroll
+l forw-scroll
+n repeat-search
+N reverse-search
+M goto-mark
