@@ -3,7 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
-source "$SCRIPT_DIR/../../util/lib.sh" "$@"
+source "$SCRIPT_DIR/../../lib.sh" "$@"
 
 # rex is macos only
 if [[ "$(uname -s)" != "Darwin" ]]; then

@@ -2,7 +2,7 @@
 # Claude Code status line.
 #
 # Minimal grayscale layout:
-# model/effort - (dir name) - (git branch +staged ~unstaged ?untracked) - (week %token %time) - (ctx %)
+# model/effort - (dir name) - (git branch +staged ~unstaged ?untracked ^ahead vbehind) - (week %time token %token) - (ctx %)
 
 set -u
 
@@ -34,18 +34,38 @@ group() {
 }
 
 # Print "<percent>%" colored by how close the percent is to the limit.
+# An optional pace percent also warns when usage runs ahead of it: amber when ahead,
+# red when more than PACE_AHEAD_ERROR points ahead. The stronger warning wins.
 # Prints nothing when the percent is missing, so absent values drop out of the line.
+PACE_AHEAD_ERROR=15
 percent_value() {
     local percent=$1
+    local pace=${2:-}
     if [[ ! "$percent" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
         return
     fi
 
     local percent_int=${percent%.*}
-    local color="$COLOR_TEXT"
+    # Severity: 0 normal, 1 warn, 2 error.
+    local severity=0
     if (( percent_int >= 90 )); then
-        color="$COLOR_ERROR"
+        severity=2
     elif (( percent_int >= 75 )); then
+        severity=1
+    fi
+    if [[ "$pace" =~ ^[0-9]+$ ]]; then
+        local ahead=$(( percent_int - pace ))
+        if (( ahead > PACE_AHEAD_ERROR )); then
+            severity=2
+        elif (( ahead > 0 && severity < 1 )); then
+            severity=1
+        fi
+    fi
+
+    local color="$COLOR_TEXT"
+    if (( severity == 2 )); then
+        color="$COLOR_ERROR"
+    elif (( severity == 1 )); then
         color="$COLOR_WARN"
     fi
     printf '%s' "${color}${percent_int}%${COLOR_RESET}"
@@ -113,7 +133,8 @@ append_segment "$model_segment"
 
 append_segment "$(group dir "${COLOR_MUTED}${cwd_name}${COLOR_RESET}")"
 
-# Git group: "(git branch +staged ~unstaged ?untracked)". Counts appear only when dirty.
+# Git group: "(git branch +staged ~unstaged ?untracked ^ahead vbehind)".
+# Counts appear only when dirty; ahead/behind only when non-zero.
 branch_name=""
 if branch=$(git -C "$cwd" symbolic-ref --quiet --short HEAD 2>/dev/null); then
     branch_name="$branch"
@@ -123,7 +144,13 @@ fi
 
 if [[ -n "$branch_name" ]]; then
     git_body="${COLOR_MUTED}${branch_name}${COLOR_RESET}"
-    porcelain=$(git -C "$cwd" --no-optional-locks status --porcelain 2>/dev/null)
+    # -b adds a "## branch...upstream [ahead N, behind M]" header line, so one call
+    # gives both the file counts and the upstream distance.
+    status_output=$(git -C "$cwd" --no-optional-locks status --porcelain -b 2>/dev/null)
+    status_header=$(printf '%s\n' "$status_output" | sed -n '1p')
+    porcelain=$(printf '%s\n' "$status_output" | sed '1d')
+    ahead_count=$(printf '%s' "$status_header" | sed -n 's/.*ahead \([0-9]*\).*/\1/p')
+    behind_count=$(printf '%s' "$status_header" | sed -n 's/.*behind \([0-9]*\).*/\1/p')
     if [[ -n "$porcelain" ]]; then
         # One awk pass counts all three, so a render costs a single git status plus one awk.
         read -r staged_count unstaged_count untracked_count <<< "$(printf '%s\n' "$porcelain" | awk '
@@ -138,15 +165,22 @@ if [[ -n "$branch_name" ]]; then
         fi
         git_body="${COLOR_STRONG}${branch_name}${COLOR_RESET} ${counts_color}+${staged_count} ~${unstaged_count} ?${untracked_count}${COLOR_RESET}"
     fi
+    if [[ -n "$ahead_count" ]]; then
+        git_body+=" ${COLOR_WARN}^${ahead_count}${COLOR_RESET}"
+    fi
+    if [[ -n "$behind_count" ]]; then
+        git_body+=" ${COLOR_WARN}v${behind_count}${COLOR_RESET}"
+    fi
     append_segment "$(group git "$git_body")"
 fi
 
-week_token=$(percent_value "$week_percent")
+week_elapsed=$(week_elapsed_percent "$week_resets_at")
+week_token=$(percent_value "$week_percent" "$week_elapsed")
 if [[ -n "$week_token" ]]; then
-    week_body="${week_token}${COLOR_DIM}token${COLOR_RESET}"
-    week_elapsed=$(week_elapsed_percent "$week_resets_at")
+    # The week label carries the share of the week elapsed, so token use reads against it.
+    week_body="${COLOR_DIM}token${COLOR_RESET} ${week_token}"
     if [[ -n "$week_elapsed" ]]; then
-        week_body+=" ${COLOR_MUTED}${week_elapsed}%${COLOR_RESET}${COLOR_DIM}time${COLOR_RESET}"
+        week_body="${COLOR_MUTED}${week_elapsed}%${COLOR_RESET} ${week_body}"
     fi
     append_segment "$(group week "$week_body")"
 fi

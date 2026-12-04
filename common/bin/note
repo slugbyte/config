@@ -1,0 +1,327 @@
+#!/usr/bin/env python3
+"""note - Create note files and archive them into ./archive/.
+
+Layout:
+  note/<name>.md              single note
+  note/<dir>/<name>.md        group of related notes
+  archive/note/...            archived notes
+  archive/bug/...             archived *-bug notes
+
+Commands:
+  note new <name>
+  note new <dir> <name>
+  note archive [-m <blurb>] <path> [path...]
+"""
+
+# Standard library only, and no syntax newer than 3.9, so the python3 that ships
+# with macOS and every Linux distro can run this without installing anything.
+
+import datetime
+import json
+import os
+import re
+import sys
+
+ARCHIVE_WARNING = """> [!warning] Archived
+> This work has been archived and is kept for reference only. It does not
+> reflect active work.
+"""
+
+# Collision suffixes (-1, -2, ...) stop here so a broken archive dir cannot spin forever.
+UNIQUE_SUFFIX_MAX = 1000
+
+DATE_PREFIX = re.compile(r"^\d{4}-\d{2}-\d{2}-")
+
+
+def print_help(err=False):
+    out = sys.stderr if err else sys.stdout
+    print("Usage: note <command> [args...]", file=out)
+    print("", file=out)
+    print("Create note files and archive them into ./archive/.", file=out)
+    print("", file=out)
+    print("Commands:", file=out)
+    print("  new <name>                Create note/<name>.md", file=out)
+    print("  new <dir> <name>          Create note/<dir>/<name>.md", file=out)
+    print("  archive [-m <blurb>] <path> [path...]", file=out)
+    print("                            Move file(s) or dir(s) into archive/note/ or archive/bug/", file=out)
+    print("", file=out)
+    print("Global flags:", file=out)
+    print("  --help        Show this help", file=out)
+    print("  --describe    Print a short description", file=out)
+
+
+def print_new_help(err=False):
+    out = sys.stderr if err else sys.stdout
+    print("Usage: note new <name>", file=out)
+    print("       note new <dir> <name>", file=out)
+    print("", file=out)
+    print("Create a new note file.", file=out)
+    print("  - One-arg form creates note/<name>.md.", file=out)
+    print("  - Two-arg form creates note/<dir>/<name>.md, creating the dir if needed.", file=out)
+    print("  - Errors if the target file already exists.", file=out)
+    print("  - Adds a '# Title' heading and '> created: <date>' line.", file=out)
+
+
+def print_archive_help(err=False):
+    out = sys.stderr if err else sys.stdout
+    print("Usage: note archive [-m <blurb>] <path> [path...]", file=out)
+    print("", file=out)
+    print("Archive files or directories.", file=out)
+    print("", file=out)
+    print("  File:      archive/<kind>/<date>-<name>.md   (+warning if .md)", file=out)
+    print("  Directory: archive/<kind>/<date>-<name>/     (each .md inside gets the warning)", file=out)
+    print("", file=out)
+    print("  - -m adds a blurb under the warning: what it was and whether it was done.", file=out)
+    print("  - <kind> is 'bug' when the name ends with '-bug', otherwise 'note'.", file=out)
+    print("  - Existing date prefix on the source name is stripped before re-dating.", file=out)
+    print("  - On collision, auto-suffix (-1, -2, ...).", file=out)
+    print("  - Rejects sources that already contain the archive warning.", file=out)
+    print("  - All sources are pre-validated before any mutation.", file=out)
+
+
+def fail(message):
+    print("note: " + message, file=sys.stderr)
+    sys.exit(1)
+
+
+def current_date_string():
+    # Local date, matching the "> created:" lines people read in their own timezone.
+    return datetime.date.today().isoformat()
+
+
+def slugify(text):
+    trimmed = text.strip().lower()
+    without_extension = trimmed[:-3] if trimmed.endswith(".md") else trimmed
+    without_date_prefix = DATE_PREFIX.sub("", without_extension)
+    slug = re.sub(r"[^a-z0-9]+", "-", without_date_prefix)
+    slug = re.sub(r"^-+|-+$", "", slug)
+    slug = re.sub(r"--+", "-", slug)
+    if len(slug) == 0:
+        fail("invalid name: " + json.dumps(text))
+    return slug
+
+
+def title_from_slug(slug):
+    parts = [part for part in slug.split("-") if len(part) > 0]
+    return " ".join(part[0].upper() + part[1:] for part in parts)
+
+
+def read_text(file_path):
+    # newline="" keeps \r\n intact so content round-trips byte for byte.
+    with open(file_path, "r", encoding="utf-8", newline="") as handle:
+        return handle.read()
+
+
+def write_text(file_path, content):
+    with open(file_path, "w", encoding="utf-8", newline="") as handle:
+        handle.write(content)
+
+
+def find_project_root(start_dir):
+    # The walk ends at the filesystem root, where dirname returns its input.
+    current = start_dir
+    while True:
+        for marker in ("note", "archive", ".git"):
+            if os.path.exists(os.path.join(current, marker)):
+                return current
+        parent = os.path.dirname(current)
+        if parent == current:
+            fail("not in a project (no note/, archive/, or .git found up-tree)")
+        current = parent
+
+
+def add_archive_warning(content, blurb):
+    lines = re.split(r"\r?\n", content)
+    insert_index = 0
+    if len(lines) > 0 and lines[0].startswith("# "):
+        insert_index = 1
+        if insert_index < len(lines) and lines[insert_index] == "":
+            insert_index += 1
+        if insert_index < len(lines) and (
+            lines[insert_index].startswith("> created:")
+            or re.match(r"^\*\d{4}-\d{2}-\d{2}", lines[insert_index])
+            or lines[insert_index].startswith("Date:")
+        ):
+            insert_index += 1
+            if insert_index < len(lines) and lines[insert_index] == "":
+                insert_index += 1
+    before = "\n".join(lines[:insert_index])
+    after = "\n".join(lines[insert_index:])
+    warning = ARCHIVE_WARNING
+    if blurb is not None:
+        # The blurb sits inside the warning callout so readers see the state before the body.
+        warning += ">\n> " + blurb + "\n"
+    warning += "\n"
+    if len(before) == 0:
+        return warning + after
+    if len(after) == 0:
+        return before + "\n" + warning
+    return before + "\n" + warning + after
+
+
+def has_archive_warning(content):
+    top = "\n".join(re.split(r"\r?\n", content)[:20])
+    return ARCHIVE_WARNING.strip() in top
+
+
+def unique_path(base_path, is_dir):
+    if not os.path.exists(base_path):
+        return base_path
+    parent = os.path.dirname(base_path)
+    base_name = os.path.basename(base_path)
+    # Directories keep their whole name; only files split off an extension.
+    if is_dir:
+        stem, ext = base_name, ""
+    else:
+        stem, ext = os.path.splitext(base_name)
+    for index in range(1, UNIQUE_SUFFIX_MAX + 1):
+        candidate = os.path.join(parent, stem + "-" + str(index) + ext)
+        if not os.path.exists(candidate):
+            return candidate
+    fail("too many collisions for: " + base_path)
+
+
+def archive_kind(slug):
+    # Bug notes get their own archive so past bugs can be searched apart from other notes.
+    # The kind is the last word of the name, e.g. crash-on-save-bug.
+    return "bug" if slug == "bug" or slug.endswith("-bug") else "note"
+
+
+def list_entries(dir_path):
+    # Sorted so archive output order does not depend on filesystem listing order.
+    with os.scandir(dir_path) as iterator:
+        return sorted(iterator, key=lambda entry: entry.name)
+
+
+# ---------- new ----------
+
+
+def command_new(args):
+    if len(args) == 1 and args[0] == "--help":
+        print_new_help()
+        return
+    if len(args) == 0 or len(args) > 2:
+        print_new_help(err=True)
+        sys.exit(1)
+
+    project_root = find_project_root(os.getcwd())
+    parent_dir = os.path.join(project_root, "note")
+    if len(args) == 2:
+        parent_dir = os.path.join(parent_dir, slugify(args[0]))
+    slug = slugify(args[-1])
+
+    file_path = os.path.join(parent_dir, slug + ".md")
+    if os.path.exists(file_path):
+        fail("file already exists: " + os.path.relpath(file_path, project_root))
+    os.makedirs(parent_dir, exist_ok=True)
+    write_text(file_path, "# " + title_from_slug(slug) + "\n> created: " + current_date_string() + "\n")
+    print(os.path.relpath(file_path, project_root))
+
+
+# ---------- archive ----------
+
+
+def archive_file(source, archive_root, blurb):
+    stem, ext = os.path.splitext(os.path.basename(source))
+    slug = slugify(stem)
+    archive_dir = os.path.join(archive_root, archive_kind(slug))
+    os.makedirs(archive_dir, exist_ok=True)
+    destination = unique_path(os.path.join(archive_dir, current_date_string() + "-" + slug + ext), is_dir=False)
+
+    if ext == ".md":
+        write_text(destination, add_archive_warning(read_text(source), blurb))
+        os.remove(source)
+    else:
+        os.rename(source, destination)
+    return destination
+
+
+def archive_directory(source, archive_root, blurb):
+    slug = slugify(os.path.basename(source))
+    archive_dir = os.path.join(archive_root, archive_kind(slug))
+    os.makedirs(archive_dir, exist_ok=True)
+    destination = unique_path(os.path.join(archive_dir, current_date_string() + "-" + slug), is_dir=True)
+
+    # Files inside keep their names; the dated directory already records when they were archived.
+    os.makedirs(destination)
+    for entry in list_entries(source):
+        entry_source = os.path.join(source, entry.name)
+        entry_destination = os.path.join(destination, entry.name)
+        if entry.name.endswith(".md"):
+            write_text(entry_destination, add_archive_warning(read_text(entry_source), blurb))
+            os.remove(entry_source)
+        else:
+            os.rename(entry_source, entry_destination)
+    os.rmdir(source)
+    return destination
+
+
+def validate_source(raw):
+    source = os.path.abspath(raw)
+    if not os.path.exists(source):
+        fail("source does not exist: " + raw)
+    if not os.path.isdir(source):
+        if source.endswith(".md") and has_archive_warning(read_text(source)):
+            fail("source already contains archive warning: " + raw)
+        return source, False
+    for entry in list_entries(source):
+        entry_path = os.path.join(source, entry.name)
+        if entry.is_dir(follow_symlinks=False):
+            fail("nested directories not supported: " + entry_path)
+        if entry.name.endswith(".md") and has_archive_warning(read_text(entry_path)):
+            fail("entry already contains archive warning: " + entry_path)
+    return source, True
+
+
+def command_archive(args):
+    if len(args) == 1 and args[0] == "--help":
+        print_archive_help()
+        return
+    blurb = None
+    if len(args) == 1 and args[0] == "-m":
+        fail("-m needs a blurb")
+    if len(args) >= 2 and args[0] == "-m":
+        blurb = " ".join(args[1].split())
+        if len(blurb) == 0:
+            fail("empty blurb")
+        args = args[2:]
+    if len(args) == 0:
+        print_archive_help(err=True)
+        sys.exit(1)
+
+    project_root = find_project_root(os.getcwd())
+    archive_root = os.path.join(project_root, "archive")
+
+    # Pre-validate every source before any mutation, so a bad arg leaves nothing half-archived.
+    validated = [validate_source(raw) for raw in args]
+    for source, is_dir in validated:
+        if is_dir:
+            destination = archive_directory(source, archive_root, blurb)
+        else:
+            destination = archive_file(source, archive_root, blurb)
+        print(os.path.relpath(source, project_root) + " -> " + os.path.relpath(destination, project_root))
+
+
+# ---------- top-level dispatch ----------
+
+
+def main(args):
+    if len(args) == 1 and args[0] == "--describe":
+        print("Create note files and archive them into ./archive/")
+        return
+    if len(args) == 0:
+        print_help(err=True)
+        sys.exit(1)
+    if len(args) == 1 and args[0] == "--help":
+        print_help()
+        return
+
+    commands = {"new": command_new, "archive": command_archive}
+    command = commands.get(args[0])
+    if command is None:
+        fail("unknown command: " + args[0])
+    command(args[1:])
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

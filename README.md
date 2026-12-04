@@ -52,13 +52,13 @@ vv   vvvvvvvvvvvvvvv     vvvvvvv     |     |||  v v v v
 common/   config/ -> ~/.config   home/ -> ~   bin/ (on PATH)   shared by every os
 linux/    config/ home/ bin/ system/                           linux (omarchy/hyprland) only
 mac/      config/ home/ bin/                                   macos only
-other/    */install.sh                                         app installers run by link.sh
-archive/  plan/ recap/ old plans and session recaps, never linked
+install/  */install.sh                                         per-app link scripts run by link.sh
+archive/  note/       archived notes, never linked
 ```
 
 `./link.sh` previews, `./link.sh --plz` links `common/` plus the dir for the
 current os. A name in both `common/` and the os dir is an error.
-`SKIP_INSTALL="claude rex" ./link.sh --plz` skips installers in `other/`.
+`SKIP_INSTALL="claude rex" ./link.sh --plz` skips installers in `install/`.
 
 Shell env and aliases live in `common/config/fish/config.fish`, with a
 `switch` for the per-os bits. Machine-local secrets go in the gitignored

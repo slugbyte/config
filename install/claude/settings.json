@@ -2,13 +2,11 @@
   "env": {
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1"
   },
-  "includeGitInstructions": false,
   "permissions": {
     "defaultMode": "auto",
     "additionalDirectories": [
       "~/.local/share/mise/installs/zig",
       "~/.cache/autoresearch",
-      "~/workspace/note",
       "/tmp"
     ]
   },
@@ -18,7 +16,6 @@
     "type": "command",
     "command": "bash ~/.claude/statusline.sh"
   },
-  "plansDirectory": "plan",
   "tui": "fullscreen",
   "voice": {
     "enabled": false,
@@ -26,5 +23,6 @@
   },
   "autoMemoryEnabled": false,
   "skipDangerousModePermissionPrompt": true,
+  "skipWorkflowUsageWarning": true,
   "theme": "dark-ansi"
 }

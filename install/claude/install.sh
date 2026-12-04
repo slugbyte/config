@@ -4,14 +4,13 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 TARGET="$HOME/.claude"
 
-source "$SCRIPT_DIR/../../util/lib.sh" "$@"
+source "$SCRIPT_DIR/../../lib.sh" "$@"
 
 run_safe mkdir -p "$TARGET"
 
 link_if_exists "$SCRIPT_DIR/CLAUDE.md"           "$TARGET/CLAUDE.md"
 link_if_exists "$SCRIPT_DIR/settings.json"       "$TARGET/settings.json"
 link_if_exists "$SCRIPT_DIR/statusline.sh"       "$TARGET/statusline.sh"
-link_if_exists "$SCRIPT_DIR/commands"            "$TARGET/commands"
 
 # Skills are linked one by one into a real ~/.claude/skills dir, because Claude
 # writes its own synced skills there and those must not land in this repo.

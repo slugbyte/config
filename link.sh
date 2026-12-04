@@ -17,11 +17,11 @@ case "$(uname -s)" in
   *) echo "[ERROR] unsupported os: $(uname -s)"; exit 1 ;;
 esac
 
-# installers in other/ to skip, space separated (eg: SKIP_INSTALL="claude rex")
+# installers in install/ to skip, space separated (eg: SKIP_INSTALL="claude rex")
 skip_install=" ${SKIP_INSTALL:-} "
 
 # shared helpers: DRY_RUN, run_safe, trash_existing, link_if_exists
-source "$conf/util/lib.sh" "$@"
+source "$conf/lib.sh" "$@"
 
 #############################################################################
 # FUNCTIONS
@@ -130,8 +130,8 @@ if [[ "$os" == "linux" ]]; then
   fi
 fi
 
-# run install scripts for other configs
-for install_script in "$conf/other"/*/install.sh; do
+# run the per-app installers
+for install_script in "$conf/install"/*/install.sh; do
   [[ -x "$install_script" ]] || continue
   name="$(basename "$(dirname "$install_script")")"
   if [[ "$skip_install" == *" $name "* ]]; then

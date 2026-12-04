@@ -1,0 +1,30 @@
+# Lackluster: Ghostty-format theme for Rex, based on ~/Work/code/editor/theme.toml.
+# Import with Rex Settings > Theme > Import. Turn on "use theme palette" for the
+# terminal so CLI apps (Claude Code with theme "dark-ansi") pick up these colors.
+
+background = #101010
+foreground = #cccccc
+cursor-color = #deeeed
+cursor-text = #000000
+selection-background = #2f2f2f
+selection-foreground = #dddddd
+
+# Normal colors: black, red, green, yellow(orange), blue, magenta, cyan(lack), white.
+palette = 0=#080808
+palette = 1=#d70000
+palette = 2=#789978
+palette = 3=#ccaa88
+palette = 4=#818f9e
+palette = 5=#d7007d
+palette = 6=#708090
+palette = 7=#aaaaaa
+
+# Bright colors. Bright black is the dim/comment gray; bright white is luster.
+palette = 8=#555555
+palette = 9=#d70000
+palette = 10=#789978
+palette = 11=#abab77
+palette = 12=#818f9e
+palette = 13=#d7007d
+palette = 14=#708090
+palette = 15=#deeeed
