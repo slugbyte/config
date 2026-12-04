@@ -59,6 +59,8 @@ archive/  note/       archived notes, never linked
 `./link.sh` previews, `./link.sh --plz` links `common/` plus the dir for the
 current os. A name in both `common/` and the os dir is an error.
 `SKIP_INSTALL="claude rex" ./link.sh --plz` skips installers in `install/`.
+`install/brew` (Brewfile casks) and `install/macos` (`defaults` tweaks, login
+items) are mac only and skip themselves elsewhere.
 
 Shell env and aliases live in `common/config/fish/config.fish`, with a
 `switch` for the per-os bits. Machine-local secrets go in the gitignored
