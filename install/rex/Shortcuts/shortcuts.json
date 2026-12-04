@@ -4,28 +4,91 @@
       {
         "action" : "pane.focus.left",
         "keys" : [
-          "alt+shift+h"
-        ],
-        "source" : "settings"
-      },
-      {
-        "action" : "pane.focus.right",
-        "keys" : [
-          "alt+shift+l"
-        ],
-        "source" : "settings"
-      },
-      {
-        "action" : "pane.focus.up",
-        "keys" : [
-          "alt+shift+k"
+          "alt+h"
         ],
         "source" : "settings"
       },
       {
         "action" : "pane.focus.down",
         "keys" : [
+          "alt+j"
+        ],
+        "source" : "settings"
+      },
+      {
+        "action" : "pane.focus.up",
+        "keys" : [
+          "alt+k"
+        ],
+        "source" : "settings"
+      },
+      {
+        "action" : "pane.focus.right",
+        "keys" : [
+          "alt+l"
+        ],
+        "source" : "settings"
+      },
+      {
+        "action" : "pane.move.left",
+        "keys" : [
+          "alt+shift+h"
+        ],
+        "source" : "settings"
+      },
+      {
+        "action" : "pane.move.down",
+        "keys" : [
           "alt+shift+j"
+        ],
+        "source" : "settings"
+      },
+      {
+        "action" : "pane.move.up",
+        "keys" : [
+          "alt+shift+k"
+        ],
+        "source" : "settings"
+      },
+      {
+        "action" : "pane.move.right",
+        "keys" : [
+          "alt+shift+l"
+        ],
+        "source" : "settings"
+      },
+      {
+        "action" : "pane.split.right",
+        "keys" : [
+          "alt+s"
+        ],
+        "source" : "settings"
+      },
+      {
+        "action" : "pane.split.down",
+        "keys" : [
+          "alt+v"
+        ],
+        "source" : "settings"
+      },
+      {
+        "action" : "pane.close",
+        "keys" : [
+          "alt+x"
+        ],
+        "source" : "settings"
+      },
+      {
+        "action" : "pane.close_others",
+        "keys" : [
+          "alt+o"
+        ],
+        "source" : "settings"
+      },
+      {
+        "action" : "pane.zoom",
+        "keys" : [
+          "alt+z"
         ],
         "source" : "settings"
       }

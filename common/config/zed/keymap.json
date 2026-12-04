@@ -19,7 +19,8 @@
       "shift-d": "editor::Delete",
       "c": "vim::HelixSubstituteNoYank",
       "shift-c": "vim::HelixSubstitute",
-      "alt-c": ["editor::ToggleComments", { "advance_downwards": false }],
+      "ctrl-c": ["editor::ToggleComments", { "advance_downwards": false }],
+      "alt-c": null,
       "alt-d": "vim::HelixDuplicateBelow",
       "alt-shift-d": "vim::HelixDuplicateAbove",
       "alt-shift-c": null,
@@ -30,7 +31,6 @@
       "alt-n": null,
       "alt-b": null,
       "alt-e": null,
-      "ctrl-c": null,
       "?": null,
       // keys e doesn't have: K keep / S split-regex have no zed equivalent, plus vim leftovers
       "shift-k": null,
@@ -51,6 +51,9 @@
 
       // selections
       "tab": "vim::OtherEnd",
+      // alt is the application layer: no alt dupes of tab / , (e trimmed A-; A-.)
+      "alt-;": null,
+      "alt-.": null,
       "backspace": "editor::UndoSelection",
       "alt-=": null,
       "'": "vim::ChangeCase",
@@ -98,25 +101,18 @@
       "}": "pane::GoForward",
       "ctrl-i": null,
 
-      // windows, on both ctrl and alt; x closes; s splits side by side, v stacks
+      // windows on ctrl only (cmd = system, alt = application); x closes; s splits side by
+      // side, v stacks
       "ctrl-s": "pane::SplitRight",
-      "alt-s": "pane::SplitRight",
       "ctrl-v": "pane::SplitDown",
-      "alt-v": "pane::SplitDown",
       "space w s": "pane::SplitRight",
       "space w v": "pane::SplitDown",
       "ctrl-x": "pane::CloseActiveItem",
-      "alt-x": "pane::CloseActiveItem",
       "ctrl-o": "workspace::CloseInactiveTabsAndPanes",
-      "alt-o": "workspace::CloseInactiveTabsAndPanes",
       "ctrl-h": "workspace::ActivatePaneLeft",
-      "alt-h": "workspace::ActivatePaneLeft",
       "ctrl-j": "workspace::ActivatePaneDown",
-      "alt-j": "workspace::ActivatePaneDown",
       "ctrl-k": "workspace::ActivatePaneUp",
-      "alt-k": "workspace::ActivatePaneUp",
       "ctrl-l": "workspace::ActivatePaneRight",
-      "alt-l": "workspace::ActivatePaneRight",
       "space w x": "pane::CloseActiveItem",
 
       // paging: pageup/pagedown full, ctrl-b/u ctrl-f half
