@@ -86,6 +86,7 @@
       "shift-y p": "editor::Paste",
       "shift-y shift-p": "editor::Paste",
       "ctrl-p": "editor::Paste",
+      "ctrl-y": "editor::Copy",
 
       // diagnostics
       "-": "editor::GoToPreviousDiagnostic",
@@ -167,6 +168,13 @@
     "bindings": {
       "ctrl-backspace": "editor::DeleteToPreviousWordStart",
       "ctrl-delete": "editor::DeleteToNextWordEnd"
+    }
+  },
+  {
+    // ctrl-p pastes the clipboard in insert mode; inside a menu it keeps moving up the list
+    "context": "vim_mode == insert && !menu",
+    "bindings": {
+      "ctrl-p": "editor::Paste"
     }
   }
 ]
