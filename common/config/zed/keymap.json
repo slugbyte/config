@@ -2,8 +2,452 @@
 // helix-term/src/keymap/default.rs. Zed's helix mode is incomplete, so a few binds have no
 // equivalent: K keep_selections, space J save_selection, A-X shrink_to_line_bounds.
 // backspace undoes the last selection change, the closest match to remove_primary_selection.
+//
+// Zed's own app layer is trimmed to keys that get used, like the Rex keymap: the null blocks
+// below drop the defaults, and the last block mirrors Rex's app keys (alt-b sidebar, alt-f
+// zoom, alt-z reopen, alt-tab next project, cmd-p palette). Nulls come first because a null
+// also hides later-ranked binds on the same key, including ones in this file.
 // install: syscp slugbyte/zed/keymap.json ~/.config/zed/keymap.json
 [
+  {
+    // Debugger, edit prediction, LSP menu, collab, dev overlays and the settings file: unused.
+    "bindings": {
+      "f4": null,
+      "ctrl-cmd-z": null,
+      "ctrl-cmd-i": null,
+      "ctrl-cmd-l": null,
+      "ctrl-cmd-c": null,
+      "ctrl-cmd-s": null,
+      "ctrl-alt-cmd-f": null,
+      "cmd-alt-i": null,
+      "ctrl-alt-shift-p": null,
+      "ctrl-alt-shift-o": null,
+      "cmd-alt-,": null
+    }
+  },
+  {
+    // Docks, panels and finders: alt-b / ctrl-b / ctrl-t / cmd-p and space f / s / S replace them.
+    "context": "Workspace",
+    "bindings": {
+      "cmd-b": null,
+      "cmd-alt-b": null,
+      "cmd-r": null,
+      "cmd-j": null,
+      "alt-cmd-y": null,
+      "cmd-alt-j": null,
+      "cmd-alt-;": null,
+      "ctrl-`": null,
+      "ctrl-~": null,
+      "cmd-shift-e": null,
+      "cmd-shift-b": null,
+      "cmd-shift-d": null,
+      "cmd-shift-m": null,
+      "cmd-shift-x": null,
+      "ctrl-shift-g": null,
+      "cmd-?": null,
+      "cmd-shift-p": null,
+      "cmd-t": null,
+      "cmd-k cmd-p": null,
+      "alt-cmd-o": null,
+      "ctrl-r": null,
+      "ctrl-cmd-o": null,
+      "ctrl-cmd-shift-o": null,
+      "cmd-ctrl-b": null,
+      "cmd-ctrl-w": null,
+      "ctrl-alt-cmd-p": null,
+      "cmd-k n": null,
+      "cmd-k m": null,
+      "cmd-k cmd-m": null,
+      "cmd-shift-f": null,
+      "cmd-shift-h": null,
+      "cmd-shift-t": null,
+      "ctrl-alt-0": null,
+      "ctrl-alt--": null,
+      "ctrl-alt-=": null,
+      "ctrl-alt-)": null,
+      "ctrl-alt-_": null,
+      "ctrl-alt-+": null,
+      "cmd-k cmd-left": null,
+      "cmd-k cmd-right": null,
+      "cmd-k cmd-up": null,
+      "cmd-k cmd-down": null,
+      "cmd-k shift-left": null,
+      "cmd-k shift-right": null,
+      "cmd-k shift-up": null,
+      "cmd-k shift-down": null,
+      "f5": null,
+      "f6": null,
+      "shift-f6": null,
+      "cmd-f6": null,
+      "cmd-1": null,
+      "cmd-2": null,
+      "cmd-3": null,
+      "cmd-4": null,
+      "cmd-5": null,
+      "cmd-6": null,
+      "cmd-7": null,
+      "cmd-8": null,
+      "cmd-9": null
+    }
+  },
+  {
+    // Tasks: unused.
+    "context": "Workspace && !Terminal",
+    "bindings": {
+      "cmd-shift-r": null,
+      "cmd-alt-r": null,
+      "ctrl-alt-shift-r": null
+    }
+  },
+  {
+    // Debugger: unused.
+    "context": "Workspace && debugger_stopped",
+    "bindings": {
+      "f5": null,
+      "f7": null,
+      "f10": null,
+      "f11": null,
+      "ctrl-f11": null,
+      "shift-f11": null
+    }
+  },
+  {
+    // Debugger: unused.
+    "context": "Workspace && debugger_session",
+    "bindings": {
+      "f6": null,
+      "shift-f5": null,
+      "shift-cmd-f5": null
+    }
+  },
+  {
+    // Tabs, splits, close variants and search: helix keys, ctrl window keys and ctrl-tab replace them.
+    "context": "Pane",
+    "bindings": {
+      "alt-cmd-left": null,
+      "alt-cmd-right": null,
+      "cmd-{": null,
+      "cmd-}": null,
+      "ctrl-shift-pageup": null,
+      "ctrl-shift-pagedown": null,
+      "alt-cmd-t": null,
+      "ctrl-alt-cmd-w": null,
+      "cmd-k e": null,
+      "cmd-k t": null,
+      "cmd-k u": null,
+      "cmd-k w": null,
+      "cmd-k cmd-w": null,
+      "cmd-k shift-enter": null,
+      "cmd-k up": null,
+      "cmd-k down": null,
+      "cmd-k left": null,
+      "cmd-k right": null,
+      "cmd-f": null,
+      "cmd-g": null,
+      "cmd-shift-g": null,
+      "cmd-shift-h": null,
+      "cmd-alt-l": null,
+      "alt-enter": null,
+      "alt-cmd-c": null,
+      "alt-cmd-w": null,
+      "alt-cmd-x": null,
+      "cmd-shift-f": null,
+      "ctrl-0": null,
+      "ctrl-1": null,
+      "ctrl-2": null,
+      "ctrl-3": null,
+      "ctrl-4": null,
+      "ctrl-5": null,
+      "ctrl-6": null,
+      "ctrl-7": null,
+      "ctrl-8": null,
+      "ctrl-9": null
+    }
+  },
+  {
+    // VSCode and emacs editing keys: helix-mode keys replace them; insert mode mirrors e.
+    "context": "Editor",
+    "bindings": {
+      "ctrl-a": null,
+      "ctrl-e": null,
+      "ctrl-b": null,
+      "ctrl-f": null,
+      "ctrl-n": null,
+      "ctrl-p": null,
+      "ctrl-k": null,
+      "ctrl-y": null,
+      "ctrl-t": null,
+      "ctrl-l": null,
+      "ctrl-v": null,
+      "ctrl-shift-v": null,
+      "ctrl-shift-p": null,
+      "ctrl-shift-n": null,
+      "ctrl-shift-b": null,
+      "ctrl-shift-f": null,
+      "ctrl-shift-a": null,
+      "ctrl-shift-e": null,
+      "ctrl-up": null,
+      "ctrl-down": null,
+      "ctrl-shift-up": null,
+      "ctrl-shift-down": null,
+      "ctrl-pageup": null,
+      "ctrl-pagedown": null,
+      "ctrl-space": null,
+      "ctrl-shift-space": null,
+      "ctrl-m": null,
+      "ctrl-j": null,
+      "ctrl-alt-backspace": null,
+      "ctrl-alt-h": null,
+      "ctrl-alt-delete": null,
+      "ctrl-alt-d": null,
+      "ctrl-alt-left": null,
+      "ctrl-alt-b": null,
+      "ctrl-alt-right": null,
+      "ctrl-alt-f": null,
+      "ctrl-alt-shift-left": null,
+      "ctrl-alt-shift-b": null,
+      "ctrl-alt-shift-right": null,
+      "ctrl-alt-shift-f": null,
+      "alt-up": null,
+      "alt-down": null,
+      "alt-shift-up": null,
+      "alt-shift-down": null,
+      "cmd-l": null,
+      "cmd-/": null,
+      "cmd-k cmd-/": null,
+      "shift-alt-a": null,
+      "cmd-[": null,
+      "cmd-]": null,
+      "cmd-shift-k": null,
+      "cmd-|": null,
+      "cmd-u": null,
+      "cmd-shift-u": null,
+      "cmd-i": null,
+      "cmd-.": null,
+      "cmd-k cmd-i": null,
+      "cmd-'": null,
+      "cmd-\"": null,
+      "cmd-k q": null,
+      "cmd-k cmd-q": null,
+      "cmd-shift-i": null,
+      "alt-shift-o": null,
+      "cmd-;": null,
+      "cmd-alt-g b": null,
+      "cmd-alt-g m": null,
+      "cmd-alt-g r": null,
+      "cmd-k cmd-b": null,
+      "cmd-k cmd-h": null,
+      "cmd-k r": null,
+      "cmd-k p": null,
+      "cmd-\\": null,
+      "ctrl-cmd-e": null,
+      "cmd-d": null,
+      "cmd-shift-l": null,
+      "cmd-f2": null,
+      "cmd-k cmd-d": null,
+      "ctrl-cmd-d": null,
+      "cmd-k ctrl-cmd-d": null,
+      "cmd-alt-up": null,
+      "cmd-alt-down": null,
+      "cmd-ctrl-p": null,
+      "cmd-ctrl-n": null,
+      "cmd-ctrl-left": null,
+      "cmd-ctrl-right": null,
+      "cmd-ctrl-up": null,
+      "cmd-ctrl-down": null,
+      "ctrl-shift-left": null,
+      "ctrl-shift-right": null,
+      "alt-cmd-[": null,
+      "alt-cmd-]": null,
+      "cmd-k cmd-l": null,
+      "cmd-k cmd-[": null,
+      "cmd-k cmd-]": null,
+      "cmd-k cmd-j": null,
+      "cmd-k cmd-0": null,
+      "cmd-k cmd-1": null,
+      "cmd-k cmd-2": null,
+      "cmd-k cmd-3": null,
+      "cmd-k cmd-4": null,
+      "cmd-k cmd-5": null,
+      "cmd-k cmd-6": null,
+      "cmd-k cmd-7": null,
+      "cmd-k cmd-8": null,
+      "cmd-k cmd-9": null,
+      "f2": null,
+      "f8": null,
+      "shift-f8": null,
+      "f9": null,
+      "shift-f9": null,
+      "f12": null,
+      "alt-f12": null,
+      "cmd-f12": null,
+      "shift-f12": null,
+      "alt-cmd-f12": null,
+      "alt-shift-f12": null,
+      "ctrl-f12": null,
+      "alt-ctrl-f12": null
+    }
+  },
+  {
+    // Search, finders and line keys: helix-mode keys replace them.
+    "context": "Editor && mode == full",
+    "bindings": {
+      "cmd-enter": null,
+      "cmd-shift-enter": null,
+      "cmd-k z": null,
+      "cmd-f": null,
+      "cmd-alt-l": null,
+      "cmd-e": null,
+      "cmd->": null,
+      "alt-enter": null,
+      "alt-cmd-f": null,
+      "cmd-shift-o": null,
+      "ctrl-g": null,
+      "cmd-shift-backspace": null,
+      "cmd-shift-alt-backspace": null
+    }
+  },
+  {
+    // Vim ctrl keys e does not have; half page up (ctrl-u) is gone too.
+    "context": "VimControl && !menu",
+    "bindings": {
+      "ctrl-j": null,
+      "ctrl-m": null,
+      "ctrl-]": null,
+      "ctrl-t": null,
+      "ctrl-g": null,
+      "ctrl-e": null,
+      "ctrl-^": null,
+      "ctrl-b": null,
+      "ctrl-u": null,
+      "ctrl-w d": null,
+      "ctrl-w g d": null,
+      "ctrl-w ]": null,
+      "ctrl-w ctrl-]": null,
+      "ctrl-w shift-d": null,
+      "ctrl-w g shift-d": null,
+      "ctrl-w space": null,
+      "ctrl-w g space": null
+    }
+  },
+  {
+    // Tab cycling: g n / g p and ctrl-tab replace it.
+    "context": "(vim_mode == normal || vim_mode == helix_normal) && !menu",
+    "bindings": {
+      "ctrl-pageup": null,
+      "ctrl-pagedown": null
+    }
+  },
+  {
+    // Select-mode copies of keys already unbound in normal mode.
+    "context": "vim_mode == helix_select",
+    "bindings": {
+      "ctrl-a": null,
+      "ctrl-pageup": null,
+      "ctrl-pagedown": null,
+      "alt-.": null
+    }
+  },
+  {
+    // Vim insert keys e does not have.
+    "context": "vim_mode == insert",
+    "bindings": {
+      "ctrl-c": null,
+      "ctrl-t": null,
+      "ctrl-y": null,
+      "ctrl-e": null,
+      "ctrl-k": null,
+      "ctrl-v": null,
+      "ctrl-shift-v": null,
+      "ctrl-q": null,
+      "ctrl-shift-q": null,
+      "ctrl-o": null,
+      "ctrl-s": null,
+      "ctrl-x ctrl-o": null,
+      "ctrl-x ctrl-a": null,
+      "ctrl-x ctrl-c": null,
+      "ctrl-x ctrl-l": null,
+      "ctrl-x ctrl-z": null,
+      "ctrl-x ctrl-e": null,
+      "ctrl-x ctrl-y": null
+    }
+  },
+  {
+    // The ctrl-w window prefix: ctrl-h/j/k/l/s/v/x/o and space w replace it.
+    "context": "VimControl && !menu || !Editor && !Terminal",
+    "bindings": {
+      "ctrl-w left": null,
+      "ctrl-w right": null,
+      "ctrl-w up": null,
+      "ctrl-w down": null,
+      "ctrl-w ctrl-h": null,
+      "ctrl-w ctrl-l": null,
+      "ctrl-w ctrl-k": null,
+      "ctrl-w ctrl-j": null,
+      "ctrl-w h": null,
+      "ctrl-w l": null,
+      "ctrl-w k": null,
+      "ctrl-w j": null,
+      "ctrl-w shift-left": null,
+      "ctrl-w shift-right": null,
+      "ctrl-w shift-up": null,
+      "ctrl-w shift-down": null,
+      "ctrl-w x": null,
+      "ctrl-w ctrl-x": null,
+      "ctrl-w shift-h": null,
+      "ctrl-w shift-l": null,
+      "ctrl-w shift-k": null,
+      "ctrl-w shift-j": null,
+      "ctrl-w >": null,
+      "ctrl-w <": null,
+      "ctrl-w -": null,
+      "ctrl-w +": null,
+      "ctrl-w _": null,
+      "ctrl-w =": null,
+      "ctrl-w g t": null,
+      "ctrl-w ctrl-g t": null,
+      "ctrl-w g shift-t": null,
+      "ctrl-w ctrl-g shift-t": null,
+      "ctrl-w w": null,
+      "ctrl-w ctrl-w": null,
+      "ctrl-w p": null,
+      "ctrl-w ctrl-p": null,
+      "ctrl-w shift-w": null,
+      "ctrl-w ctrl-shift-w": null,
+      "ctrl-w ctrl-v": null,
+      "ctrl-w v": null,
+      "ctrl-w shift-s": null,
+      "ctrl-w ctrl-s": null,
+      "ctrl-w s": null,
+      "ctrl-w ctrl-c": null,
+      "ctrl-w c": null,
+      "ctrl-w ctrl-q": null,
+      "ctrl-w q": null,
+      "ctrl-w ctrl-a": null,
+      "ctrl-w a": null,
+      "ctrl-w ctrl-o": null,
+      "ctrl-w o": null,
+      "ctrl-w ctrl-n": null,
+      "ctrl-w n": null
+    }
+  },
+  {
+    // Zoom moved to alt-f, the collab panel and menu restart are unused. Unbind by action:
+    // a null without a context would also drop the commit editor's shift-escape and the
+    // keymap editor's cmd-shift-c.
+    "bindings": {
+      "shift-escape": ["zed::Unbind", "workspace::ToggleZoom"],
+      "cmd-shift-c": ["zed::Unbind", "collab_panel::ToggleFocus"],
+      "alt-shift-enter": ["zed::Unbind", "menu::Restart"]
+    }
+  },
+  {
+    // Toast actions: unused.
+    "context": "Workspace",
+    "bindings": {
+      "alt-shift-enter": null
+    }
+  },
   {
     "context": "(vim_mode == helix_normal || vim_mode == helix_select) && !menu",
     "bindings": {
@@ -31,6 +475,10 @@
       "alt-n": null,
       "alt-b": null,
       "alt-e": null,
+      // syntax keys e moved to alt-arrows / alt-r
+      "alt-o": null,
+      "alt-s": null,
+      "alt-`": null,
       "?": null,
       // keys e doesn't have: K keep / S split-regex have no zed equivalent, plus vim leftovers
       "shift-k": null,
@@ -116,11 +564,9 @@
       "ctrl-l": "workspace::ActivatePaneRight",
       "space w x": "pane::CloseActiveItem",
 
-      // paging: pageup/pagedown full, ctrl-b/u ctrl-f half
+      // paging: pageup/pagedown full, ctrl-f half down (ctrl-b is the bottom dock)
       "pageup": "vim::PageUp",
       "pagedown": "vim::PageDown",
-      "ctrl-b": "vim::ScrollUp",
-      "ctrl-u": "vim::ScrollUp",
       "ctrl-f": "vim::ScrollDown",
 
       // vim's z / Z prefixes would make z and Z wait for a second key
@@ -164,8 +610,12 @@
     }
   },
   {
+    // insert mode mirrors e: ctrl-d delete next, ctrl-j newline, ctrl-x completion
     "context": "vim_mode == insert",
     "bindings": {
+      "ctrl-d": "editor::Delete",
+      "ctrl-j": "editor::Newline",
+      "ctrl-x": "editor::ShowCompletions",
       "ctrl-backspace": "editor::DeleteToPreviousWordStart",
       "ctrl-delete": "editor::DeleteToNextWordEnd"
     }
@@ -175,6 +625,25 @@
     "context": "vim_mode == insert && !menu",
     "bindings": {
       "ctrl-p": "editor::Paste"
+    }
+  },
+  {
+    // App keys that mirror Rex (alt = application, ctrl = windows like e). No context makes
+    // them rank like the deepest context, so they win in the editor, insert mode and the
+    // terminal (the terminal loses alt-b / alt-f word jumps and ctrl-t).
+    "bindings": {
+      "alt-b": "workspace::ToggleLeftDock",
+      "ctrl-b": "workspace::ToggleBottomDock",
+      "ctrl-t": "terminal_panel::Toggle",
+      "alt-f": "workspace::ToggleZoom",
+      "alt-z": "pane::ReopenClosedItem",
+      "alt-tab": "multi_workspace::NextProject",
+      "alt-shift-tab": "multi_workspace::PreviousProject",
+      "ctrl-shift-h": "workspace::SwapPaneLeft",
+      "ctrl-shift-j": "workspace::SwapPaneDown",
+      "ctrl-shift-k": "workspace::SwapPaneUp",
+      "ctrl-shift-l": "workspace::SwapPaneRight",
+      "cmd-p": "command_palette::Toggle"
     }
   }
 ]

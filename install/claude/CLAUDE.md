@@ -25,7 +25,7 @@ status emoji.
 - Assert what must be true and what must not be true.
 - Split compound assertions into separate `assert` calls.
 - Declare variables at the smallest scope, closest to their use.
-- Always say why in comments. Always say how in test descriptions.
+- Always say why in comments. Always say how in test descriptions, briefly and at a high level, not every step.
 - Write comments as complete sentences: capitalize the first word, end with a full stop, put one space after `//`.
 - Add units/qualifiers last by descending significance: `latency_ms_max`.
 - Prefer the simplest return type that represents all real outcomes: `void` > `bool` > `T` > `?T` > `!T`. Do not hide recoverable errors in booleans or optionals.
