@@ -47,6 +47,40 @@ set_default(){
   fi
 }
 
+# Set when a symbolic hotkey changed, so the settings are reloaded once.
+hotkeys_changed=false
+
+# Bind a system hotkey (com.apple.symbolichotkeys) only when it differs.
+# Removing a call does not revert the hotkey.
+# $ set_symbolic_hotkey <hotkey_id> <key_code> <modifier_mask>
+set_symbolic_hotkey(){
+  local hotkey_id="$1" key_code="$2" modifier_mask="$3"
+  local entry_path="AppleSymbolicHotKeys.$hotkey_id"
+
+  # Read through defaults export so the values come from cfprefsd, not a
+  # plist file that may be stale.
+  local current="" field field_value
+  for field in enabled value.parameters.1 value.parameters.2; do
+    field_value="$(defaults export com.apple.symbolichotkeys - \
+      | plutil -extract "$entry_path.$field" raw - 2>/dev/null || true)"
+    current="$current$field_value "
+  done
+  if [[ "$current" == "true $key_code $modifier_mask " ]]; then
+    echo "[OK] hotkey $hotkey_id = key $key_code modifiers $modifier_mask"
+    return 0
+  fi
+
+  # 65535 means the hotkey has no printable character, only a key code.
+  local entry="<dict><key>enabled</key><true/><key>value</key><dict>"
+  entry="$entry<key>parameters</key><array><integer>65535</integer>"
+  entry="$entry<integer>$key_code</integer><integer>$modifier_mask</integer>"
+  entry="$entry</array><key>type</key><string>standard</string></dict></dict>"
+  run_safe defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys \
+    -dict-add "$hotkey_id" "$entry"
+  echo "[HOTKEY] $hotkey_id -> key $key_code modifiers $modifier_mask"
+  hotkeys_changed=true
+}
+
 #############################################################################
 # DEFAULTS
 #############################################################################
@@ -70,6 +104,25 @@ if [[ -d "$HOME/Dropbox" ]]; then
   set_default com.apple.screencapture location string "$screenshot_dir" SystemUIServer
 else
   echo "[SKIP] ~/Dropbox missing, screenshot location left alone"
+fi
+
+#############################################################################
+# HOTKEYS
+#############################################################################
+# cmd+shift+left/right switch spaces. This shadows select-to-line-start/end
+# in every app, and install/rex unbinds the same keys so Rex does not also
+# claim them.
+# Modifier mask: cmd (1048576) + shift (131072) + arrow-key flag (8388608).
+space_switch_modifier_mask=9568256
+# 79 = move left a space, key code 123 = left arrow.
+set_symbolic_hotkey 79 123 "$space_switch_modifier_mask"
+# 81 = move right a space, key code 124 = right arrow.
+set_symbolic_hotkey 81 124 "$space_switch_modifier_mask"
+
+# Reload hotkeys now, otherwise they only apply after the next login.
+if $hotkeys_changed; then
+  run_safe /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
+  echo "[RELOAD] symbolic hotkeys"
 fi
 
 #############################################################################

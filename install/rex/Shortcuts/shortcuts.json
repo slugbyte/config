@@ -86,9 +86,58 @@
         "source" : "settings"
       },
       {
-        "action" : "pane.zoom",
+        "action" : "session.undo_close",
         "keys" : [
           "alt+z"
+        ],
+        "source" : "settings"
+      },
+      {
+        "action" : "client.sidebar.toggle",
+        "keys" : [
+          "alt+b"
+        ],
+        "source" : "settings"
+      },
+      {
+        "action" : "session.next",
+        "keys" : [
+          "alt+tab"
+        ],
+        "source" : "settings"
+      },
+      {
+        "action" : "session.previous",
+        "keys" : [
+          "alt+shift+tab"
+        ],
+        "source" : "settings"
+      },
+      {
+        "action" : "client.palette.toggle",
+        "keys" : [
+          "cmd+p"
+        ],
+        "source" : "settings"
+      },
+      {
+        "action" : "pane.zoom",
+        "keys" : [
+          "alt+f"
+        ],
+        "source" : "settings"
+      },
+      {
+        "action" : "client.prompt.previous",
+        "keys" : [
+          "alt+up"
+        ],
+        "source" : "settings"
+      },
+      {
+        "action" : "client.prompt.next",
+        "keys" : [
+          "alt+down"
         ],
         "source" : "settings"
       }
@@ -129,6 +178,455 @@
         "action" : "pane.focus.down",
         "keys" : [
           "alt+cmd+down"
+        ]
+      },
+      {
+        "action" : "pane.split.left",
+        "keys" : [
+          "shift+cmd+left"
+        ]
+      },
+      {
+        "action" : "pane.split.right",
+        "keys" : [
+          "shift+cmd+right"
+        ]
+      },
+      {
+        "action" : "pane.split.right",
+        "keys" : [
+          "cmd+d"
+        ]
+      },
+      {
+        "action" : "pane.split.down",
+        "keys" : [
+          "shift+cmd+d",
+          "shift+cmd+down"
+        ]
+      },
+      {
+        "action" : "pane.split.up",
+        "keys" : [
+          "shift+cmd+up"
+        ]
+      },
+      {
+        "action" : "pane.split.auto",
+        "keys" : [
+          "cmd+enter"
+        ]
+      },
+      {
+        "action" : "pane.move.left",
+        "keys" : [
+          "alt+shift+cmd+left"
+        ]
+      },
+      {
+        "action" : "pane.move.right",
+        "keys" : [
+          "alt+shift+cmd+right"
+        ]
+      },
+      {
+        "action" : "pane.move.up",
+        "keys" : [
+          "alt+shift+cmd+up"
+        ]
+      },
+      {
+        "action" : "pane.move.down",
+        "keys" : [
+          "alt+shift+cmd+down"
+        ]
+      },
+      {
+        "action" : "pane.zoom",
+        "keys" : [
+          "shift+cmd+enter"
+        ]
+      },
+      {
+        "action" : "pane.focus_next",
+        "keys" : [
+          "cmd+]"
+        ]
+      },
+      {
+        "action" : "pane.focus_previous",
+        "keys" : [
+          "cmd+["
+        ]
+      },
+      {
+        "action" : "client.update.accept",
+        "keys" : [
+          "shift+cmd+u"
+        ]
+      },
+      {
+        "action" : "client.update.accept_when_idle",
+        "keys" : [
+          "alt+shift+cmd+u"
+        ]
+      },
+      {
+        "action" : "client.notice.dismiss",
+        "keys" : [
+          "shift+cmd+."
+        ]
+      },
+      {
+        "action" : "client.diagnostics",
+        "keys" : [
+          "shift+cmd+,"
+        ]
+      },
+      {
+        "action" : "pane.float",
+        "keys" : [
+          "alt+cmd+enter"
+        ]
+      },
+      {
+        "action" : "pane.minimize_floating",
+        "keys" : [
+          "alt+cmd+m"
+        ]
+      },
+      {
+        "action" : "pane.minimize_all_floating",
+        "keys" : [
+          "alt+shift+cmd+enter"
+        ]
+      },
+      {
+        "action" : "client.sidebar.toggle",
+        "keys" : [
+          "cmd+/"
+        ]
+      },
+      {
+        "action" : "client.sidebar.activity.toggle",
+        "keys" : [
+          "cmd+."
+        ]
+      },
+      {
+        "action" : "client.sidebar.filter.focus",
+        "keys" : [
+          "alt+cmd+f"
+        ]
+      },
+      {
+        "action" : "client.tab_style.toggle",
+        "keys" : [
+          "shift+cmd+s"
+        ]
+      },
+      {
+        "action" : "client.toolbar.reveal",
+        "keys" : [
+          "alt+cmd+t"
+        ]
+      },
+      {
+        "action" : "client.pane_header.reveal",
+        "keys" : [
+          "alt+shift+cmd+t"
+        ]
+      },
+      {
+        "action" : "session.new.on_host",
+        "keys" : [
+          "alt+cmd+n"
+        ]
+      },
+      {
+        "action" : "session.refresh",
+        "keys" : [
+          "cmd+r"
+        ]
+      },
+      {
+        "action" : "client.tab.unread",
+        "keys" : [
+          "alt+cmd+u"
+        ]
+      },
+      {
+        "action" : "client.tab.move.backward",
+        "keys" : [
+          "ctrl+shift+up"
+        ]
+      },
+      {
+        "action" : "client.tab.move.forward",
+        "keys" : [
+          "ctrl+shift+down"
+        ]
+      },
+      {
+        "action" : "client.navigate.back",
+        "keys" : [
+          "alt+cmd+["
+        ]
+      },
+      {
+        "action" : "client.navigate.forward",
+        "keys" : [
+          "alt+cmd+]"
+        ]
+      },
+      {
+        "action" : "pane.insert_path",
+        "keys" : [
+          "ctrl+cmd+i"
+        ]
+      },
+      {
+        "action" : "pane.go_to_directory",
+        "keys" : [
+          "shift+cmd+g"
+        ]
+      },
+      {
+        "action" : "client.quick_look",
+        "keys" : [
+          "cmd+y"
+        ]
+      },
+      {
+        "action" : "client.window.fullscreen.toggle",
+        "keys" : [
+          "ctrl+cmd+f"
+        ]
+      },
+      {
+        "action" : "client.scroll.page_up",
+        "keys" : [
+          "cmd+pageup"
+        ]
+      },
+      {
+        "action" : "client.scroll.page_down",
+        "keys" : [
+          "cmd+pagedown"
+        ]
+      },
+      {
+        "action" : "client.scroll.top",
+        "keys" : [
+          "cmd+home"
+        ]
+      },
+      {
+        "action" : "client.scroll.bottom",
+        "keys" : [
+          "cmd+end"
+        ]
+      },
+      {
+        "action" : "client.tab.new",
+        "keys" : [
+          "cmd+t"
+        ]
+      },
+      {
+        "action" : "client.tab.close",
+        "keys" : [
+          "alt+cmd+w"
+        ]
+      },
+      {
+        "action" : "client.tab.next",
+        "keys" : [
+          "ctrl+tab",
+          "shift+cmd+]"
+        ]
+      },
+      {
+        "action" : "client.tab.previous",
+        "keys" : [
+          "ctrl+shift+tab",
+          "shift+cmd+["
+        ]
+      },
+      {
+        "action" : "client.tab.goto",
+        "keys" : [
+          "cmd+[Digit1]",
+          "cmd+[Digit2]",
+          "cmd+[Digit3]",
+          "cmd+[Digit4]",
+          "cmd+[Digit5]",
+          "cmd+[Digit6]",
+          "cmd+[Digit7]",
+          "cmd+[Digit8]",
+          "cmd+[Digit9]"
+        ]
+      },
+      {
+        "action" : "client.palette.toggle",
+        "keys" : [
+          "shift+cmd+p"
+        ]
+      },
+      {
+        "action" : "session.undo_close",
+        "keys" : [
+          "shift+cmd+t"
+        ]
+      },
+      {
+        "action" : "client.prompt.previous",
+        "keys" : [
+          "cmd+up"
+        ]
+      },
+      {
+        "action" : "client.prompt.next",
+        "keys" : [
+          "cmd+down"
+        ]
+      },
+      {
+        "action" : "pane.copy_mode.enter",
+        "keys" : [
+          "shift+cmd+c"
+        ]
+      },
+      {
+        "action" : "pane.copy_mode.exit",
+        "keys" : [
+          "esc",
+          "q"
+        ]
+      },
+      {
+        "action" : "pane.copy_mode.move",
+        "keys" : [
+          "h",
+          "left",
+          "l",
+          "right",
+          "k",
+          "up",
+          "j",
+          "down",
+          "w",
+          "b",
+          "e",
+          "shift+w",
+          "shift+b",
+          "shift+e",
+          "0",
+          "home",
+          "shift+6",
+          "shift+4",
+          "end",
+          "shift+h",
+          "shift+m",
+          "shift+l",
+          "ctrl+u",
+          "ctrl+d",
+          "ctrl+b",
+          "pageup",
+          "ctrl+f",
+          "pagedown",
+          "ctrl+y",
+          "ctrl+e",
+          "g",
+          "shift+g",
+          "shift+[",
+          "shift+]",
+          "shift+left",
+          "shift+right",
+          "shift+up",
+          "shift+down",
+          "alt+shift+left",
+          "alt+shift+right",
+          "shift+cmd+left",
+          "shift+cmd+right",
+          "shift+home",
+          "shift+end",
+          "shift+pageup",
+          "shift+pagedown",
+          "shift+cmd+up",
+          "shift+cmd+down"
+        ]
+      },
+      {
+        "action" : "pane.copy_mode.select",
+        "keys" : [
+          "v",
+          "shift+v",
+          "ctrl+v"
+        ]
+      },
+      {
+        "action" : "pane.copy_mode.swap_ends",
+        "keys" : [
+          "o"
+        ]
+      },
+      {
+        "action" : "pane.copy_mode.yank",
+        "keys" : [
+          "y",
+          "enter"
+        ]
+      },
+      {
+        "action" : "pane.copy_mode.copy_to_line_end",
+        "keys" : [
+          "shift+d"
+        ]
+      },
+      {
+        "action" : "pane.copy_mode.search",
+        "keys" : [
+          "/",
+          "shift+/"
+        ]
+      },
+      {
+        "action" : "pane.copy_mode.search_again",
+        "keys" : [
+          "n",
+          "shift+n"
+        ]
+      },
+      {
+        "action" : "pane.copy_mode.find",
+        "keys" : [
+          "f",
+          "shift+f",
+          "t",
+          "shift+t"
+        ]
+      },
+      {
+        "action" : "pane.copy_mode.find_again",
+        "keys" : [
+          ";",
+          ","
+        ]
+      },
+      {
+        "action" : "pane.copy_mode.count",
+        "keys" : [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9"
         ]
       }
     ]
