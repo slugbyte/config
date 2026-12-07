@@ -47,6 +47,28 @@ set_default(){
   fi
 }
 
+# Set when a per-host default changed, so the logout reminder prints once.
+logout_needed=false
+
+# Write a per-host global integer default only when it differs. Menu bar
+# layout keys are only honored in the ByHost domain, which set_default does
+# not reach. Removing a call does not revert the setting.
+# $ set_current_host_global_int <key> <value>
+set_current_host_global_int(){
+  local key="$1" value="$2"
+
+  local current
+  current="$(defaults -currentHost read -globalDomain "$key" 2>/dev/null || true)"
+  if [[ "$current" == "$value" ]]; then
+    echo "[OK] currentHost global $key = $value"
+    return 0
+  fi
+
+  run_safe defaults -currentHost write -globalDomain "$key" -int "$value"
+  echo "[DEFAULT] currentHost global $key -> $value"
+  logout_needed=true
+}
+
 # Set when a symbolic hotkey changed, so the settings are reloaded once.
 hotkeys_changed=false
 
@@ -106,6 +128,12 @@ else
   echo "[SKIP] ~/Dropbox missing, screenshot location left alone"
 fi
 
+# Pack menu bar icons tighter. On a notched display, icons that do not fit
+# are hidden behind the notch with no overflow menu, so the default spacing
+# makes apps like KeepingYouAwake vanish.
+set_current_host_global_int NSStatusItemSpacing 8
+set_current_host_global_int NSStatusItemSelectionPadding 6
+
 #############################################################################
 # HOTKEYS
 #############################################################################
@@ -156,3 +184,8 @@ for process_name in $restart_list; do
   run_safe killall "$process_name" || true
   echo "[RESTART] $process_name"
 done
+
+# Menu bar spacing is read at login and no process restart picks it up.
+if $logout_needed; then
+  echo "[LOGOUT] log out and back in to apply menu bar spacing"
+fi

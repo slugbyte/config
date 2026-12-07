@@ -1,5 +1,6 @@
 # Mac apps installed by install/brew/install.sh. Why each is picked lives in
 # note/macos-tweaks-spec.md. Removing a line does not uninstall the app.
 
-cask "notunes"          # Stop Music from launching on play/pause or headphone connect.
+cask "keepingyouawake" # Menu bar toggle that keeps the mac from sleeping.
+cask "notunes"        # Stop Music from launching on play/pause or headphone connect.
 cask "stats"            # System stats in the menu bar.
