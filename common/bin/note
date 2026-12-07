@@ -59,7 +59,9 @@ def print_new_help(err=False):
     print("  - One-arg form creates note/<name>.md.", file=out)
     print("  - Two-arg form creates note/<dir>/<name>.md, creating the dir if needed.", file=out)
     print("  - Errors if the target file already exists.", file=out)
-    print("  - Adds a '# Title' heading and '> created: <date>' line.", file=out)
+    print("  - Adds a '# Title' heading, a '> created: <date>  status: draft' line,", file=out)
+    print("    an Overview with an empty checklist, and empty Open Decisions, Decided,", file=out)
+    print("    and Agent Details sections.", file=out)
 
 
 def print_archive_help(err=False):
@@ -196,6 +198,23 @@ def list_entries(dir_path):
 # ---------- new ----------
 
 
+# Every note starts with the same sections so a human can read the top and stop,
+# while agents keep their dense detail at the bottom. Status shares the created
+# line because add_archive_warning inserts its callout after that one line.
+NOTE_SECTIONS = ("Overview", "Open Decisions", "Decided", "Agent Details")
+
+
+def new_note_content(title, date):
+    content = "# " + title + "\n> created: " + date + "  status: draft\n"
+    for section in NOTE_SECTIONS:
+        content += "\n## " + section + "\n"
+        # The overview's checklist leads the note, so the empty box is a prompt to fill it.
+        if section == "Overview":
+            content += "\n- [ ] \n"
+    return content
+
+
+
 def command_new(args):
     if len(args) == 1 and args[0] == "--help":
         print_new_help()
@@ -214,7 +233,7 @@ def command_new(args):
     if os.path.exists(file_path):
         fail("file already exists: " + os.path.relpath(file_path, project_root))
     os.makedirs(parent_dir, exist_ok=True)
-    write_text(file_path, "# " + title_from_slug(slug) + "\n> created: " + current_date_string() + "\n")
+    write_text(file_path, new_note_content(title_from_slug(slug), current_date_string()))
     print(os.path.relpath(file_path, project_root))
 
 

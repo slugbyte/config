@@ -31,3 +31,5 @@ description: >
 ## Reference
 
 Zig stdlib browsable at `~/.local/share/mise/installs/zig/latest/lib/std` (read-only). Read it for reference; do not edit it.
+
+Target Zig 0.17.1. Std APIs change between releases, so confirm an API in the std source before using it from memory.

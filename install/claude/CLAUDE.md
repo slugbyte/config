@@ -69,6 +69,21 @@ Use this format for commit messages:
 
 - Use the task tools (`TaskCreate`, `TaskList`, `TaskUpdate`, `TaskGet`) whenever you are asked to discuss a group of issues one at a time.
 
+## Decisions
+
+When a decision needs the user's input (in chat, in a note, or in a question prompt), assume they haven't touched this area in months. Give each decision enough context to decide without digging, in short blurbs, not essays:
+
+    M6 (secret deny rules)
+    Context: how this works today (name the file or mechanism) and what
+      forced the question. 1-3 sentences.
+    Options:
+      a) <option> -- <its tradeoff, one line>
+      b) <option> -- <its tradeoff, one line>
+    Recommend: a, because <one line>.
+
+- About 8 lines per decision. Every option states its tradeoff.
+- Each decision stands alone: don't lean on earlier chat the user may not see.
+
 ## Workload Estimates
 
 - Don't volunteer clock estimates (hours/days/weeks) -- agent-paced work compresses unpredictably.
@@ -92,6 +107,7 @@ Reviews follow Output Style (ASCII only, no decorative unicode).
 
   Example item: `M1: Clarify retry bounds. retry until success -> retry at most 3 times, then return error.Timeout`.
 
+- Always write an item as its code plus a short name, e.g. `M6 (secret deny rules)`, in chat and in notes. Never a bare `M6`: codes are for the user to type, not to remember.
 - Pick one primary grouping axis per review (usually workflow buckets). Other attributes like severity or source go inline on the item, not as separate sections.
 - For multi-agent reviews, consolidate by action, not by reviewer. Don't partition sections by reviewer or prefix labels with reviewer names. Reassign subagent labels freely to keep the merged set simple. Attribution goes inline: `C1: auth race (flagged by security and correctness reviewers)`. Merge duplicates, but preserve material disagreement inline.
 - After producing a `*-review.md` file or presenting review findings, STOP and wait for the user to request a fixup. Do not iterate review -> fixup -> review autonomously.

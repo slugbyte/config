@@ -6,9 +6,7 @@
   "permissions": {
     "defaultMode": "auto",
     "additionalDirectories": [
-      "~/.local/share/mise/installs/zig",
-      "~/.cache/autoresearch",
-      "/tmp"
+      "~/.local/share/mise/installs/zig"
     ]
   },
   "model": "opus",
