@@ -16,6 +16,7 @@ status emoji.
 ## Engineering Style
 
 **Priority order: safety > performance > developer experience.**
+**Correct, readable code beats strict style conformance. The rules below serve those goals; bend one when it gets in their way.**
 
 - Simple, explicit control flow.
 - Avoid runtime recursion.
@@ -33,7 +34,9 @@ status emoji.
 - Don't duplicate source-of-truth state. If you cache, denormalize, or precompute for performance (see Data-Oriented Design), document the owner and the invalidation rule.
 - Pass options explicitly at call sites; don't rely on defaults.
 
-For non-Zig code, follow project/ecosystem conventions and the project's configured formatter/linter; the engineering principles above still apply.
+For non-Zig code, follow project/ecosystem conventions; the engineering principles above still apply.
+
+Never run linters, and don't add lint configs or suppression comments. Only run a formatter when it is the language's standard one (`zig fmt`, `gofmt`).
 
 ## Data-Oriented Design
 
@@ -62,9 +65,9 @@ Use this format for commit messages:
 - It prints the nearest ancestor containing `.git`, or the current directory as fallback.
 - Prefer `vroot` over guessing path depth or assuming `cwd == project root`.
 
-## Todo Tool
+## Task Tools
 
-- Use the todo tool whenever you are asked to discuss a group of issues one at a time.
+- Use the task tools (`TaskCreate`, `TaskList`, `TaskUpdate`, `TaskGet`) whenever you are asked to discuss a group of issues one at a time.
 
 ## Workload Estimates
 
