@@ -9,9 +9,13 @@ description: >
 
 Notes are working markdown files kept in the repo. Paths are relative to `vroot`.
 
-- `note/<name>.md` -- a single note.
-- `note/<topic>/` -- a group of related notes, e.g. a spec and its reviews.
-- `archive/note/` and `archive/bug/` -- archived notes.
+- `note/<topic>/<name>.md` -- a note, grouped by the feature or subject it is
+  about. Every note gets a topic dir, so follow-ups (reviews, bugs, later
+  specs) land next to it. Notes are two levels deep at most: never nest a dir
+  inside a topic.
+- `note/<name>.md` -- a loose note. Only the user makes these, by hand; leave
+  them where they are.
+- `archive/<date>-<name>` -- archived notes and topic dirs, flat.
 
 Everything below is a default, not a rule. If the user asks for something
 different, do what they ask.
@@ -54,7 +58,8 @@ changes, a decision is made), update the checklist, `Overview`, `status`, and
 
 The last word of a note's name says what kind it is: `<topic>-<kind>.md`, e.g.
 `core-roadmap.md`, `undo-flag-spec.md`, `crash-on-save-bug.md`. Use a kind when it
-fits, skip it when it doesn't.
+fits, skip it when it doesn't. The file name repeats its topic so it stays
+unique once archived: `note/undo-flag/undo-flag-spec.md`, not `note/undo-flag/spec.md`.
 
 - `roadmap` -- a list of lists with checkboxes: features or projects to get to
   eventually. Work often happens outside the roadmap; don't force specs onto it.
@@ -69,21 +74,23 @@ fits, skip it when it doesn't.
 
 Roadmap and spec are the common ones. A spec may relate to a roadmap item or not.
 
-When a spec gets a review, putting both in `note/<topic>/` keeps them together
-and archives them as one folder. Moving files into a topic folder by hand is fine.
+Before creating a note, check `note/` for a topic it belongs to. A review of
+`undo-flag-spec` goes in `note/undo-flag/`, not a new topic. Pick a new topic
+only for a new feature or subject.
 
 ## `note` CLI
 
-- `note new <name>` -- create `note/<name>.md` with the layout above.
-- `note new <topic> <name>` -- create `note/<topic>/<name>.md`.
-- `note archive -m "<blurb>" <path>...` -- move file(s) or folder(s) into the archive.
-  - Names ending in `-bug` go to `archive/bug/`, everything else to `archive/note/`.
+- `note new <topic> <name>` -- create `note/<topic>/<name>.md` with the layout
+  above, creating the topic dir if needed. The topic is required.
+- `note archive -m "<blurb>" <path>...` -- move file(s) or folder(s) into `archive/`.
   - The archived name gets a date prefix: `<date>-<name>`.
   - An "Archived" callout is added at the top of each markdown file.
+  - Archiving the last file in a topic dir removes the empty dir.
 
 ## Archiving
 
-Archived notes can be finished or not. Always pass `-m` with a one-line blurb
+Archive a whole topic dir when its work is over; archive single files when
+only part of a topic is done. Archived notes can be finished or not. Always pass `-m` with a one-line blurb
 that says what the note was and where it ended up, so a later reader knows its
 state without reading the body. For example:
 

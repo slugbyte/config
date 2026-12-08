@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
 """note - Create note files and archive them into ./archive/.
 
-Layout:
-  note/<name>.md              single note
-  note/<dir>/<name>.md        group of related notes
-  archive/note/...            archived notes
-  archive/bug/...             archived *-bug notes
+Layout (two levels, never deeper):
+  note/<topic>/<name>.md      notes grouped by feature or subject
+  note/<name>.md              loose note, only when made by hand
+  archive/<date>-<name>...    archived notes and topic dirs, flat
 
 Commands:
-  note new <name>
-  note new <dir> <name>
+  note new <topic> <name>
   note archive [-m <blurb>] <path> [path...]
 """
 
@@ -40,10 +38,9 @@ def print_help(err=False):
     print("Create note files and archive them into ./archive/.", file=out)
     print("", file=out)
     print("Commands:", file=out)
-    print("  new <name>                Create note/<name>.md", file=out)
-    print("  new <dir> <name>          Create note/<dir>/<name>.md", file=out)
+    print("  new <topic> <name>        Create note/<topic>/<name>.md", file=out)
     print("  archive [-m <blurb>] <path> [path...]", file=out)
-    print("                            Move file(s) or dir(s) into archive/note/ or archive/bug/", file=out)
+    print("                            Move file(s) or dir(s) into archive/", file=out)
     print("", file=out)
     print("Global flags:", file=out)
     print("  --help        Show this help", file=out)
@@ -52,12 +49,11 @@ def print_help(err=False):
 
 def print_new_help(err=False):
     out = sys.stderr if err else sys.stdout
-    print("Usage: note new <name>", file=out)
-    print("       note new <dir> <name>", file=out)
+    print("Usage: note new <topic> <name>", file=out)
     print("", file=out)
-    print("Create a new note file.", file=out)
-    print("  - One-arg form creates note/<name>.md.", file=out)
-    print("  - Two-arg form creates note/<dir>/<name>.md, creating the dir if needed.", file=out)
+    print("Create note/<topic>/<name>.md, creating the topic dir if needed.", file=out)
+    print("  - Every note gets a topic dir so follow-up notes group with it.", file=out)
+    print("  - Name the file with its topic and kind, e.g. undo-flag undo-flag-spec.", file=out)
     print("  - Errors if the target file already exists.", file=out)
     print("  - Adds a '# Title' heading, a '> created: <date>  status: draft' line,", file=out)
     print("    an Overview with an empty checklist, and empty Open Decisions, Decided,", file=out)
@@ -70,11 +66,11 @@ def print_archive_help(err=False):
     print("", file=out)
     print("Archive files or directories.", file=out)
     print("", file=out)
-    print("  File:      archive/<kind>/<date>-<name>.md   (+warning if .md)", file=out)
-    print("  Directory: archive/<kind>/<date>-<name>/     (each .md inside gets the warning)", file=out)
+    print("  File:      archive/<date>-<name>.md   (+warning if .md)", file=out)
+    print("  Directory: archive/<date>-<name>/     (each .md inside gets the warning)", file=out)
     print("", file=out)
     print("  - -m adds a blurb under the warning: what it was and whether it was done.", file=out)
-    print("  - <kind> is 'bug' when the name ends with '-bug', otherwise 'note'.", file=out)
+    print("  - A topic dir left empty by archiving its last file is removed.", file=out)
     print("  - Existing date prefix on the source name is stripped before re-dating.", file=out)
     print("  - On collision, auto-suffix (-1, -2, ...).", file=out)
     print("  - Rejects sources that already contain the archive warning.", file=out)
@@ -183,12 +179,6 @@ def unique_path(base_path, is_dir):
     fail("too many collisions for: " + base_path)
 
 
-def archive_kind(slug):
-    # Bug notes get their own archive so past bugs can be searched apart from other notes.
-    # The kind is the last word of the name, e.g. crash-on-save-bug.
-    return "bug" if slug == "bug" or slug.endswith("-bug") else "note"
-
-
 def list_entries(dir_path):
     # Sorted so archive output order does not depend on filesystem listing order.
     with os.scandir(dir_path) as iterator:
@@ -214,25 +204,26 @@ def new_note_content(title, date):
     return content
 
 
-
 def command_new(args):
     if len(args) == 1 and args[0] == "--help":
         print_new_help()
         return
-    if len(args) == 0 or len(args) > 2:
+    # The topic is required so every note starts in a dir its follow-ups can join.
+    if len(args) != 2:
         print_new_help(err=True)
         sys.exit(1)
 
     project_root = find_project_root(os.getcwd())
-    parent_dir = os.path.join(project_root, "note")
-    if len(args) == 2:
-        parent_dir = os.path.join(parent_dir, slugify(args[0]))
-    slug = slugify(args[-1])
+    # slugify turns "/" into "-", so a topic can never nest below note/<topic>/.
+    topic_dir = os.path.join(project_root, "note", slugify(args[0]))
+    slug = slugify(args[1])
 
-    file_path = os.path.join(parent_dir, slug + ".md")
+    if os.path.exists(topic_dir) and not os.path.isdir(topic_dir):
+        fail("topic exists but is not a dir: " + os.path.relpath(topic_dir, project_root))
+    file_path = os.path.join(topic_dir, slug + ".md")
     if os.path.exists(file_path):
         fail("file already exists: " + os.path.relpath(file_path, project_root))
-    os.makedirs(parent_dir, exist_ok=True)
+    os.makedirs(topic_dir, exist_ok=True)
     write_text(file_path, new_note_content(title_from_slug(slug), current_date_string()))
     print(os.path.relpath(file_path, project_root))
 
@@ -240,26 +231,30 @@ def command_new(args):
 # ---------- archive ----------
 
 
-def archive_file(source, archive_root, blurb):
+def archive_file(source, archive_root, note_root, blurb):
     stem, ext = os.path.splitext(os.path.basename(source))
     slug = slugify(stem)
-    archive_dir = os.path.join(archive_root, archive_kind(slug))
-    os.makedirs(archive_dir, exist_ok=True)
-    destination = unique_path(os.path.join(archive_dir, current_date_string() + "-" + slug + ext), is_dir=False)
+    os.makedirs(archive_root, exist_ok=True)
+    destination = unique_path(os.path.join(archive_root, current_date_string() + "-" + slug + ext), is_dir=False)
 
     if ext == ".md":
         write_text(destination, add_archive_warning(read_text(source), blurb))
         os.remove(source)
     else:
         os.rename(source, destination)
+
+    # An empty topic dir is clutter once its last note is archived. Only direct
+    # children of note/ count as topics, so note/ itself is never removed.
+    source_dir = os.path.dirname(source)
+    if os.path.dirname(source_dir) == note_root and len(os.listdir(source_dir)) == 0:
+        os.rmdir(source_dir)
     return destination
 
 
 def archive_directory(source, archive_root, blurb):
     slug = slugify(os.path.basename(source))
-    archive_dir = os.path.join(archive_root, archive_kind(slug))
-    os.makedirs(archive_dir, exist_ok=True)
-    destination = unique_path(os.path.join(archive_dir, current_date_string() + "-" + slug), is_dir=True)
+    os.makedirs(archive_root, exist_ok=True)
+    destination = unique_path(os.path.join(archive_root, current_date_string() + "-" + slug), is_dir=True)
 
     # Files inside keep their names; the dated directory already records when they were archived.
     os.makedirs(destination)
@@ -286,7 +281,8 @@ def validate_source(raw):
     for entry in list_entries(source):
         entry_path = os.path.join(source, entry.name)
         if entry.is_dir(follow_symlinks=False):
-            fail("nested directories not supported: " + entry_path)
+            # Notes are two levels deep (note/<topic>/<name>.md), so a topic never holds a dir.
+            fail("nested directories not supported, notes are at most note/<topic>/<name>.md: " + entry_path)
         if entry.name.endswith(".md") and has_archive_warning(read_text(entry_path)):
             fail("entry already contains archive warning: " + entry_path)
     return source, True
@@ -310,6 +306,7 @@ def command_archive(args):
 
     project_root = find_project_root(os.getcwd())
     archive_root = os.path.join(project_root, "archive")
+    note_root = os.path.join(project_root, "note")
 
     # Pre-validate every source before any mutation, so a bad arg leaves nothing half-archived.
     validated = [validate_source(raw) for raw in args]
@@ -317,7 +314,7 @@ def command_archive(args):
         if is_dir:
             destination = archive_directory(source, archive_root, blurb)
         else:
-            destination = archive_file(source, archive_root, blurb)
+            destination = archive_file(source, archive_root, note_root, blurb)
         print(os.path.relpath(source, project_root) + " -> " + os.path.relpath(destination, project_root))
 
 
