@@ -119,7 +119,7 @@ Reviews follow Output Style (ASCII only, no decorative unicode).
 ## Notes
 
 - `note/` holds work in progress: roadmaps, specs, reviews, bugs. Archived flat in `archive/`.
-- Notes live in topic dirs, two levels at most: `note/<topic>/<name>.md`. Put follow-up notes in the existing topic dir. Loose `note/<name>.md` files are the user's own; leave them be.
+- Notes live in topic dirs, two levels at most: `note/<topic>/<name>.md`. Put follow-up notes in the existing topic dir. Loose `note/<name>.md` files are the user's own: edit them as asked, but don't move or rename them.
 - Use the `note` CLI to create and archive. Load the `notes` skill before touching `note/` or `archive/`.
 
 ## Ref

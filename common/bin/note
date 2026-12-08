@@ -54,6 +54,8 @@ def print_new_help(err=False):
     print("Create note/<topic>/<name>.md, creating the topic dir if needed.", file=out)
     print("  - Every note gets a topic dir so follow-up notes group with it.", file=out)
     print("  - Name the file with its topic and kind, e.g. undo-flag undo-flag-spec.", file=out)
+    print("    Warns if the name does not start with the topic; the archive is flat.", file=out)
+    print("  - Topics 'note' and 'archive' are reserved.", file=out)
     print("  - Errors if the target file already exists.", file=out)
     print("  - Adds a '# Title' heading, a '> created: <date>  status: draft' line,", file=out)
     print("    an Overview with an empty checklist, and empty Open Decisions, Decided,", file=out)
@@ -73,8 +75,9 @@ def print_archive_help(err=False):
     print("  - A topic dir left empty by archiving its last file is removed.", file=out)
     print("  - Existing date prefix on the source name is stripped before re-dating.", file=out)
     print("  - On collision, auto-suffix (-1, -2, ...).", file=out)
+    print("  - Sources must be inside note/: a topic dir or a file. Symlinks are rejected.", file=out)
     print("  - Rejects sources that already contain the archive warning.", file=out)
-    print("  - All sources are pre-validated before any mutation.", file=out)
+    print("  - All sources are pre-validated before any mutation; files move by rename.", file=out)
 
 
 def fail(message):
@@ -105,7 +108,7 @@ def title_from_slug(slug):
 
 
 def read_text(file_path):
-    # newline="" keeps \r\n intact so content round-trips byte for byte.
+    # newline="" keeps \r\n intact so add_archive_warning can keep the file's line endings.
     with open(file_path, "r", encoding="utf-8", newline="") as handle:
         return handle.read()
 
@@ -115,20 +118,40 @@ def write_text(file_path, content):
         handle.write(content)
 
 
+def is_markdown(path):
+    # Case-insensitive so NOTES.MD gets the same warning and checks as notes.md.
+    return path.lower().endswith(".md")
+
+
 def find_project_root(start_dir):
-    # The walk ends at the filesystem root, where dirname returns its input.
+    # The .git root wins, matching vroot, so a src/archive/ code dir or a topic
+    # named note/ can never pose as the project root. Both walks end at the
+    # filesystem root, where dirname returns its input.
     current = start_dir
     while True:
-        for marker in ("note", "archive", ".git"):
-            if os.path.exists(os.path.join(current, marker)):
+        if os.path.exists(os.path.join(current, ".git")):
+            return current
+        parent = os.path.dirname(current)
+        if parent == current:
+            break
+        current = parent
+
+    # Outside git, fall back to the nearest dir holding a note/ or archive/ dir.
+    # isdir, not exists, so a script named "note" is not mistaken for one.
+    current = start_dir
+    while True:
+        for marker in ("note", "archive"):
+            if os.path.isdir(os.path.join(current, marker)):
                 return current
         parent = os.path.dirname(current)
         if parent == current:
-            fail("not in a project (no note/, archive/, or .git found up-tree)")
+            fail("not in a project (no .git, note/, or archive/ found up-tree)")
         current = parent
 
 
 def add_archive_warning(content, blurb):
+    # Reuse the file's own line ending so a CRLF note stays CRLF.
+    newline = "\r\n" if "\r\n" in content else "\n"
     lines = re.split(r"\r?\n", content)
     insert_index = 0
     if len(lines) > 0 and lines[0].startswith("# "):
@@ -143,18 +166,19 @@ def add_archive_warning(content, blurb):
             insert_index += 1
             if insert_index < len(lines) and lines[insert_index] == "":
                 insert_index += 1
-    before = "\n".join(lines[:insert_index])
-    after = "\n".join(lines[insert_index:])
+    before = newline.join(lines[:insert_index])
+    after = newline.join(lines[insert_index:])
     warning = ARCHIVE_WARNING
     if blurb is not None:
         # The blurb sits inside the warning callout so readers see the state before the body.
         warning += ">\n> " + blurb + "\n"
     warning += "\n"
+    warning = warning.replace("\n", newline)
     if len(before) == 0:
         return warning + after
     if len(after) == 0:
-        return before + "\n" + warning
-    return before + "\n" + warning + after
+        return before + newline + warning
+    return before + newline + warning + after
 
 
 def has_archive_warning(content):
@@ -162,9 +186,10 @@ def has_archive_warning(content):
     return ARCHIVE_WARNING.strip() in top
 
 
-def unique_path(base_path, is_dir):
-    if not os.path.exists(base_path):
-        return base_path
+def claim_destination(base_path, is_dir):
+    # Creating the path exclusively claims it, so two archives running at once
+    # can never pick the same name and overwrite each other. O_EXCL also fails
+    # on a dangling symlink, so nothing is ever written through one.
     parent = os.path.dirname(base_path)
     base_name = os.path.basename(base_path)
     # Directories keep their whole name; only files split off an extension.
@@ -172,10 +197,18 @@ def unique_path(base_path, is_dir):
         stem, ext = base_name, ""
     else:
         stem, ext = os.path.splitext(base_name)
-    for index in range(1, UNIQUE_SUFFIX_MAX + 1):
-        candidate = os.path.join(parent, stem + "-" + str(index) + ext)
-        if not os.path.exists(candidate):
+    for index in range(0, UNIQUE_SUFFIX_MAX + 1):
+        candidate = base_path
+        if index > 0:
+            candidate = os.path.join(parent, stem + "-" + str(index) + ext)
+        try:
+            if is_dir:
+                os.mkdir(candidate)
+            else:
+                os.close(os.open(candidate, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
             return candidate
+        except FileExistsError:
+            continue
     fail("too many collisions for: " + base_path)
 
 
@@ -193,6 +226,10 @@ def list_entries(dir_path):
 # line because add_archive_warning inserts its callout after that one line.
 NOTE_SECTIONS = ("Overview", "Open Decisions", "Decided", "Agent Details")
 
+# Outside git, a note/note/ or note/archive/ dir would make note/ look like the
+# project root, so these names cannot be topics.
+RESERVED_TOPICS = ("note", "archive")
+
 
 def new_note_content(title, date):
     content = "# " + title + "\n> created: " + date + "  status: draft\n"
@@ -208,84 +245,132 @@ def command_new(args):
     if len(args) == 1 and args[0] == "--help":
         print_new_help()
         return
+    # The old one-arg form made loose notes; say why it fails so muscle memory adapts.
+    if len(args) == 1:
+        fail("topic is required: note new <topic> <name>")
     # The topic is required so every note starts in a dir its follow-ups can join.
     if len(args) != 2:
         print_new_help(err=True)
         sys.exit(1)
 
-    project_root = find_project_root(os.getcwd())
+    project_root = find_project_root(os.path.realpath(os.getcwd()))
     # slugify turns "/" into "-", so a topic can never nest below note/<topic>/.
-    topic_dir = os.path.join(project_root, "note", slugify(args[0]))
+    topic = slugify(args[0])
+    if topic in RESERVED_TOPICS:
+        fail("reserved topic name: " + topic)
     slug = slugify(args[1])
+    # The archive is flat, so a name without its topic loses it once archived.
+    if slug != topic and not slug.startswith(topic + "-"):
+        print("note: warning: name does not start with '" + topic + "-'; it will archive as "
+              + "archive/<date>-" + slug + ".md without its topic", file=sys.stderr)
 
-    if os.path.exists(topic_dir) and not os.path.isdir(topic_dir):
+    topic_dir = os.path.join(project_root, "note", topic)
+    if os.path.lexists(topic_dir) and not os.path.isdir(topic_dir):
         fail("topic exists but is not a dir: " + os.path.relpath(topic_dir, project_root))
     file_path = os.path.join(topic_dir, slug + ".md")
-    if os.path.exists(file_path):
-        fail("file already exists: " + os.path.relpath(file_path, project_root))
     os.makedirs(topic_dir, exist_ok=True)
-    write_text(file_path, new_note_content(title_from_slug(slug), current_date_string()))
+    # Exclusive create, so a note made at the same moment or a dangling symlink is never overwritten.
+    try:
+        with open(file_path, "x", encoding="utf-8", newline="") as handle:
+            handle.write(new_note_content(title_from_slug(slug), current_date_string()))
+    except FileExistsError:
+        fail("file already exists: " + os.path.relpath(file_path, project_root))
     print(os.path.relpath(file_path, project_root))
 
 
 # ---------- archive ----------
 
 
-def archive_file(source, archive_root, note_root, blurb):
-    stem, ext = os.path.splitext(os.path.basename(source))
-    slug = slugify(stem)
-    os.makedirs(archive_root, exist_ok=True)
-    destination = unique_path(os.path.join(archive_root, current_date_string() + "-" + slug + ext), is_dir=False)
+def annotate_in_place(file_path, blurb):
+    # Rewriting the existing file keeps the mode and owner the rename carried over.
+    write_text(file_path, add_archive_warning(read_text(file_path), blurb))
 
-    if ext == ".md":
-        write_text(destination, add_archive_warning(read_text(source), blurb))
-        os.remove(source)
-    else:
-        os.rename(source, destination)
 
+def remove_empty_topic(topic_dir, note_root):
     # An empty topic dir is clutter once its last note is archived. Only direct
     # children of note/ count as topics, so note/ itself is never removed.
-    source_dir = os.path.dirname(source)
-    if os.path.dirname(source_dir) == note_root and len(os.listdir(source_dir)) == 0:
-        os.rmdir(source_dir)
+    if os.path.dirname(topic_dir) != note_root:
+        return
+    names = os.listdir(topic_dir)
+    # Finder drops .DS_Store into dirs it shows; it is not a note and must not keep a topic alive.
+    if names == [".DS_Store"]:
+        os.remove(os.path.join(topic_dir, ".DS_Store"))
+        names = []
+    if len(names) == 0:
+        os.rmdir(topic_dir)
+
+
+def archive_file(source, slug, archive_root, note_root, blurb):
+    ext = os.path.splitext(source)[1]
+    destination = claim_destination(os.path.join(archive_root, current_date_string() + "-" + slug + ext), is_dir=False)
+    # Rename moves the file itself, so content is never half-copied and mode and owner survive.
+    os.replace(source, destination)
+    if is_markdown(destination):
+        annotate_in_place(destination, blurb)
+    remove_empty_topic(os.path.dirname(source), note_root)
     return destination
 
 
-def archive_directory(source, archive_root, blurb):
-    slug = slugify(os.path.basename(source))
-    os.makedirs(archive_root, exist_ok=True)
-    destination = unique_path(os.path.join(archive_root, current_date_string() + "-" + slug), is_dir=True)
+def archive_directory(source, slug, archive_root, blurb):
+    entries = list_entries(source)
+    destination = claim_destination(os.path.join(archive_root, current_date_string() + "-" + slug), is_dir=True)
 
     # Files inside keep their names; the dated directory already records when they were archived.
-    os.makedirs(destination)
-    for entry in list_entries(source):
-        entry_source = os.path.join(source, entry.name)
+    for entry in entries:
         entry_destination = os.path.join(destination, entry.name)
-        if entry.name.endswith(".md"):
-            write_text(entry_destination, add_archive_warning(read_text(entry_source), blurb))
-            os.remove(entry_source)
-        else:
-            os.rename(entry_source, entry_destination)
+        os.replace(entry.path, entry_destination)
+        if is_markdown(entry.name):
+            annotate_in_place(entry_destination, blurb)
     os.rmdir(source)
     return destination
 
 
-def validate_source(raw):
-    source = os.path.abspath(raw)
-    if not os.path.exists(source):
-        fail("source does not exist: " + raw)
-    if not os.path.isdir(source):
-        if source.endswith(".md") and has_archive_warning(read_text(source)):
-            fail("source already contains archive warning: " + raw)
-        return source, False
-    for entry in list_entries(source):
-        entry_path = os.path.join(source, entry.name)
-        if entry.is_dir(follow_symlinks=False):
-            # Notes are two levels deep (note/<topic>/<name>.md), so a topic never holds a dir.
-            fail("nested directories not supported, notes are at most note/<topic>/<name>.md: " + entry_path)
-        if entry.name.endswith(".md") and has_archive_warning(read_text(entry_path)):
-            fail("entry already contains archive warning: " + entry_path)
-    return source, True
+def validate_sources(raws, note_root):
+    # Everything that can fail is checked here, before any mutation, so a bad
+    # arg leaves nothing half-archived. Returns (source, slug, is_dir) tuples.
+    validated = []
+    seen = set()
+    for raw in raws:
+        absolute = os.path.abspath(raw)
+        if not os.path.lexists(absolute):
+            fail("source does not exist: " + raw)
+        # Checked before realpath, which would silently follow the link and
+        # archive whatever it points at, even outside the project.
+        if os.path.islink(absolute):
+            fail("symlinks not supported: " + raw)
+        source = os.path.realpath(absolute)
+        # Archive only moves notes; note/ itself, archive/, and other projects are mistakes.
+        if not source.startswith(note_root + os.sep):
+            fail("source must be inside note/: " + raw)
+        if source in seen:
+            fail("source given twice: " + raw)
+        seen.add(source)
+
+        is_dir = os.path.isdir(source)
+        if is_dir:
+            # Notes are two levels deep, so the only dirs are topics directly under note/.
+            if os.path.dirname(source) != note_root:
+                fail("only topic dirs (note/<topic>/) can be archived: " + raw)
+            slug = slugify(os.path.basename(source))
+            for entry in list_entries(source):
+                if entry.is_symlink():
+                    fail("symlinks not supported: " + entry.path)
+                if entry.is_dir(follow_symlinks=False):
+                    fail("nested directories not supported, notes are at most note/<topic>/<name>.md: " + entry.path)
+                if is_markdown(entry.name) and has_archive_warning(read_text(entry.path)):
+                    fail("entry already contains archive warning: " + entry.path)
+        else:
+            slug = slugify(os.path.splitext(os.path.basename(source))[0])
+            if is_markdown(source) and has_archive_warning(read_text(source)):
+                fail("source already contains archive warning: " + raw)
+        validated.append((source, slug, is_dir))
+
+    # A file inside a dir that is also being archived would be moved twice.
+    dir_sources = set(source for source, _, is_dir in validated if is_dir)
+    for source, _, is_dir in validated:
+        if not is_dir and os.path.dirname(source) in dir_sources:
+            fail("file is inside a dir also being archived: " + source)
+    return validated
 
 
 def command_archive(args):
@@ -304,17 +389,23 @@ def command_archive(args):
         print_archive_help(err=True)
         sys.exit(1)
 
-    project_root = find_project_root(os.getcwd())
+    project_root = find_project_root(os.path.realpath(os.getcwd()))
     archive_root = os.path.join(project_root, "archive")
-    note_root = os.path.join(project_root, "note")
+    note_root = os.path.realpath(os.path.join(project_root, "note"))
 
-    # Pre-validate every source before any mutation, so a bad arg leaves nothing half-archived.
-    validated = [validate_source(raw) for raw in args]
-    for source, is_dir in validated:
+    validated = validate_sources(args, note_root)
+    if os.path.lexists(archive_root) and not os.path.isdir(archive_root):
+        fail("archive exists but is not a dir: " + archive_root)
+    os.makedirs(archive_root, exist_ok=True)
+    # Moves are renames, which only work within one filesystem; fail now, not midway.
+    if os.stat(archive_root).st_dev != os.stat(note_root).st_dev:
+        fail("archive/ and note/ are on different filesystems")
+
+    for source, slug, is_dir in validated:
         if is_dir:
-            destination = archive_directory(source, archive_root, blurb)
+            destination = archive_directory(source, slug, archive_root, blurb)
         else:
-            destination = archive_file(source, archive_root, note_root, blurb)
+            destination = archive_file(source, slug, archive_root, note_root, blurb)
         print(os.path.relpath(source, project_root) + " -> " + os.path.relpath(destination, project_root))
 
 

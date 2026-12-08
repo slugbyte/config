@@ -53,6 +53,7 @@ common/   config/ -> ~/.config   home/ -> ~   bin/ (on PATH)   shared by every o
 linux/    config/ home/ bin/ system/                           linux (omarchy/hyprland) only
 mac/      config/ home/ bin/                                   macos only
 install/  */install.sh                                         per-app link scripts run by link.sh
+note/     <topic>/<topic>-<kind>.md                            work-in-progress notes, never linked
 archive/                                                       archived notes, never linked
 ```
 

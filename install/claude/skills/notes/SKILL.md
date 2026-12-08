@@ -12,13 +12,17 @@ Notes are working markdown files kept in the repo. Paths are relative to `vroot`
 - `note/<topic>/<name>.md` -- a note, grouped by the feature or subject it is
   about. Every note gets a topic dir, so follow-ups (reviews, bugs, later
   specs) land next to it. Notes are two levels deep at most: never nest a dir
-  inside a topic.
-- `note/<name>.md` -- a loose note. Only the user makes these, by hand; leave
-  them where they are.
+  inside a topic. Non-markdown artifacts (scripts, logs, JSON) sit flat in the
+  topic dir beside the notes, never in a subdir.
+- `note/<name>.md` -- a loose note. Only the user makes these, by hand. Edit
+  them as asked, but don't move or rename them.
 - `archive/<date>-<name>` -- archived notes and topic dirs, flat.
 
-Everything below is a default, not a rule. If the user asks for something
-different, do what they ask.
+These rules are required, because they keep notes grouped and archives
+traceable: every new note goes through `note new <topic> <name>`, its file name
+starts with its topic, follow-ups go in the existing topic dir, and every
+archive passes `-m`. The rest of this skill is a default. If the user asks for
+something different, do what they ask.
 
 ## Layout
 
@@ -82,7 +86,9 @@ only for a new feature or subject.
 
 - `note new <topic> <name>` -- create `note/<topic>/<name>.md` with the layout
   above, creating the topic dir if needed. The topic is required.
-- `note archive -m "<blurb>" <path>...` -- move file(s) or folder(s) into `archive/`.
+  It warns when the name doesn't start with the topic; fix the name if it does.
+- `note archive -m "<blurb>" <path>...` -- move file(s) or topic dir(s) into `archive/`.
+  - Sources must be inside `note/`. A topic dir with a subdir is refused.
   - The archived name gets a date prefix: `<date>-<name>`.
   - An "Archived" callout is added at the top of each markdown file.
   - Archiving the last file in a topic dir removes the empty dir.
